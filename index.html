@@ -8,57 +8,63 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;font-family:Inter,Arial,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none}
-html{zoom:.8}
-body{margin:0;color:#070b1a;background:radial-gradient(420px 340px at 100% 0%,rgba(96,165,250,.65),transparent 65%),radial-gradient(380px 380px at 0% 30%,rgba(196,181,253,.55),transparent 65%),linear-gradient(180deg,#eef0ff,#e3edff 60%,#cfe4ff);padding:0 24px 104px;min-height:100vh;overflow-x:hidden}
-.wrap{max-width:430px;margin:auto}
-header{display:flex;justify-content:space-between;align-items:center;padding:24px 0 30px}
-.logo{display:flex;align-items:center;gap:9px;font-size:22px;font-weight:900;letter-spacing:-.8px}
-.mark{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;color:white;font-size:26px;font-weight:900;font-style:italic;background:linear-gradient(135deg,#9333ea,#2563eb);box-shadow:0 10px 22px rgba(99,70,229,.32)}
-.logo span{color:#6d28d9}
-.badge{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:900;background:white;padding:10px 12px;border-radius:11px;box-shadow:0 8px 22px rgba(76,64,175,.13);white-space:nowrap}
-.badge svg{width:17px;height:17px;stroke:#7c3aed}
+html{zoom:.85}
+body{margin:0;color:#0a1030;background:radial-gradient(340px 300px at 105% 8%,rgba(167,139,250,.55),transparent 65%),radial-gradient(300px 300px at -10% 42%,rgba(196,181,253,.5),transparent 65%),radial-gradient(360px 320px at 100% 78%,rgba(147,197,253,.55),transparent 65%),linear-gradient(180deg,#f0efff,#e6ecff 55%,#dbeafe);padding:0 22px 112px;min-height:100vh;overflow-x:hidden}
+.wrap{max-width:430px;margin:auto;position:relative}
+.sparkle{position:absolute;color:#8b5cf6;font-size:20px;opacity:.8}
+header{display:flex;justify-content:space-between;align-items:center;padding:24px 0 34px}
+.logo{display:flex;align-items:center;gap:10px;font-size:25px;font-weight:900;letter-spacing:-1px}
+.mark{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;color:white;font-size:30px;font-weight:900;font-style:italic;background:linear-gradient(135deg,#9333ea,#2563eb);box-shadow:0 12px 24px rgba(99,70,229,.35)}
+.logo span{background:linear-gradient(90deg,#7c3aed,#2563eb);-webkit-background-clip:text;color:transparent}
+.badge{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:900;background:white;padding:12px 15px;border-radius:999px;box-shadow:0 10px 24px rgba(76,64,175,.16);white-space:nowrap}
+.badge b{color:#6d28d9}
 section{display:none}
 section.active{display:block}
 .eyebrow{color:#6d28d9;font-weight:800;letter-spacing:.2em;font-size:13px}
-h1{font-size:clamp(35px,10.4vw,44px);line-height:1.08;letter-spacing:-1.8px;margin:14px 0 16px;font-weight:900;white-space:nowrap}
-h1 em{font-style:normal;background:linear-gradient(90deg,#7c3aed,#2563eb);-webkit-background-clip:text;color:transparent}
+h1{font-size:clamp(42px,11.5vw,54px);line-height:1.12;letter-spacing:-2px;margin:0 0 18px;font-weight:900;text-align:center}
+h1 em{font-style:normal;background:linear-gradient(90deg,#9333ea,#2563eb);-webkit-background-clip:text;color:transparent}
 h2{font-size:32px;letter-spacing:-1.2px;margin:12px 0}
-.sub{color:#475569;font-size:16px;line-height:1.5;margin:0}
-.card{background:rgba(255,255,255,.97);border-radius:26px;padding:22px 20px;margin:24px 0 16px;box-shadow:0 20px 45px rgba(76,64,175,.15)}
-.card label{font-size:20px;font-weight:900;letter-spacing:-.5px}
-.inputbox{position:relative;margin:16px 0 14px}
-textarea,input,select{width:100%;padding:15px;border:1.5px solid #e5e7f5;border-radius:15px;font-size:16px;background:#fbfcff;outline:none;color:#0f172a;user-select:text}
-textarea{height:132px;resize:none;padding-bottom:44px;line-height:1.45}
-textarea::placeholder{color:#64748b}
-.tools{position:absolute;right:14px;bottom:12px;display:flex;gap:16px}
-.tools svg{width:21px;height:21px;stroke:#94a3b8;cursor:pointer}
-.tools svg:last-child{stroke:#7c3aed}
-button{width:100%;padding:16px;border:0;border-radius:14px;background:linear-gradient(90deg,#7c3aed,#2563eb);color:white;font-size:17px;font-weight:800;margin:6px 0;box-shadow:0 14px 26px rgba(99,70,229,.28);cursor:pointer}
+.sub{color:#3f4a6b;font-size:19px;line-height:1.45;margin:0;text-align:center}
+.leftsub{text-align:left;font-size:16px;color:#475569}
+.card{background:rgba(255,255,255,.98);border-radius:30px;padding:24px 22px;margin:30px 0 18px;box-shadow:0 24px 50px rgba(76,64,175,.18)}
+.cardtitle{display:flex;align-items:center;gap:14px;font-size:23px;font-weight:900;letter-spacing:-.7px}
+.wand{width:52px;height:52px;border-radius:15px;background:#ede9fe;display:grid;place-items:center;font-size:27px;flex:none}
+.inputbox{position:relative;margin:20px 0 16px}
+textarea,input{width:100%;padding:17px;border:1.5px solid #e2e8f8;border-radius:18px;font-size:17px;background:#fbfcff;outline:none;color:#0f172a;user-select:text}
+textarea{height:128px;resize:none;padding-bottom:44px;line-height:1.5}
+textarea::placeholder{color:#7b8499}
+.tools{position:absolute;right:16px;bottom:13px;display:flex;gap:18px}
+.tools svg{width:22px;height:22px;stroke:#94a3b8;cursor:pointer}
+button{width:100%;padding:19px;border:0;border-radius:17px;background:linear-gradient(90deg,#7c3aed,#2563eb);color:white;font-size:19px;font-weight:800;margin:6px 0;box-shadow:0 16px 30px rgba(99,70,229,.32);cursor:pointer;position:relative}
+button .arrow{position:absolute;right:22px;font-size:26px;top:13px}
 .secondary{background:white;color:#0f172a;border:1.5px solid #e2e8f0;box-shadow:none}
 .note{font-size:13px;color:#64748b;line-height:1.5;text-align:center;margin:13px 0 0}
 .left{text-align:left}
-.chips{display:grid;grid-template-columns:1.18fr .95fr 1.02fr 1.05fr;gap:7px;margin:14px 0}
-.chip{background:white;padding:10px 4px;border-radius:12px;font-size:12px;font-weight:700;color:#172554;text-align:center;box-shadow:0 8px 20px rgba(76,64,175,.1);cursor:pointer;white-space:nowrap}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
-.stat{background:rgba(255,255,255,.96);border-radius:20px;padding:17px 4px 15px;text-align:center;box-shadow:0 16px 34px rgba(76,64,175,.11)}
-.icon{width:46px;height:46px;margin:0 auto 10px;border-radius:50%;background:#ede9fe;display:grid;place-items:center}
-.icon svg{width:25px;height:25px;stroke:#7c3aed;fill:none;stroke-width:1.8}
-.stat b{display:block;font-size:14px}.stat small{color:#64748b;font-size:12px}
+.try{text-align:center;color:#5b6785;font-size:16px;margin:22px 0 13px}
+.chips{display:flex;gap:9px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{background:white;padding:13px 17px;border-radius:999px;font-size:15px;font-weight:600;color:#172554;text-align:center;box-shadow:0 9px 22px rgba(76,64,175,.12);cursor:pointer;white-space:nowrap}
+.features{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;align-items:center;margin-top:26px;background:rgba(255,255,255,.45);border-radius:30px;padding:22px 18px}
+.feature{display:flex;gap:13px;align-items:center;margin:17px 0}
+.ficon{width:50px;height:50px;border-radius:50%;background:white;display:grid;place-items:center;font-size:23px;box-shadow:0 10px 22px rgba(76,64,175,.14);flex:none;color:#7c3aed;font-weight:900}
+.feature b{display:block;font-size:16px}
+.feature small{color:#64748b;font-size:13px}
+.phone{background:white;border:5px solid #c7d2fe;border-radius:28px;padding:10px;box-shadow:0 20px 38px rgba(76,64,175,.22);position:relative;transform:rotate(1deg)}
+.phonehead{background:linear-gradient(135deg,#9333ea,#2563eb);color:white;border-radius:18px;padding:13px;font-size:13px;font-weight:800}
+.phonehead div{background:rgba(255,255,255,.55);height:8px;border-radius:99px;margin-top:9px;width:72%}
+.shoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.shoe{background:#eef2ff;border-radius:14px;text-align:center;font-size:34px;padding:13px 2px}
+.preview{position:absolute;right:-13px;top:42px;background:white;border-radius:13px;padding:9px 11px;font-size:12px;font-weight:800;box-shadow:0 12px 26px rgba(15,23,42,.18);white-space:nowrap}
+.preview span{color:#7c3aed}
+.ios{position:absolute;left:-24px;bottom:34px;background:white;border-radius:13px;padding:9px 11px;font-size:12px;font-weight:800;box-shadow:0 12px 26px rgba(15,23,42,.16);white-space:nowrap}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .template{background:linear-gradient(180deg,#faf9ff,#f1efff);border:1px solid #e9e5ff;border-radius:20px;padding:18px 13px;cursor:pointer}
 .template i{font-style:normal;font-size:29px}.template b{display:block;font-size:16px;margin:9px 0 4px}.template small{color:#64748b;font-size:13px}
-.plan{text-align:left;background:#f8fafc;color:#0f172a;border:1.5px solid #e2e8f0;box-shadow:none;display:flex;justify-content:space-between;align-items:center;font-size:16px}
-.plan small{display:block;color:#64748b;font-weight:500;margin-top:3px}
-.plan.selected{border-color:#7c3aed;background:#f5f0ff}
-.price{font-size:20px;font-weight:900}
-.pop{font-size:10px;color:white;background:#7c3aed;padding:4px 7px;border-radius:999px}
-.paybox{background:#0f172a;color:white;border-radius:18px;padding:16px;margin:14px 0}
-.paybox small{color:#cbd5e1}.paybox b{font-size:19px}
 .build{background:#f5f0ff;border:1px solid #e9e5ff;padding:14px;border-radius:15px;margin:9px 0;font-weight:600;font-size:14px}
-.nav{position:fixed;left:16px;right:16px;bottom:14px;max-width:398px;margin:auto;background:rgba(255,255,255,.97);display:grid;grid-template-columns:repeat(3,1fr);padding:7px;border-radius:24px;box-shadow:0 18px 42px rgba(15,23,42,.17);z-index:30}
-.nav a{color:#475569;text-decoration:none;text-align:center;font-size:12px;font-weight:600;padding:8px 2px;border-radius:17px;cursor:pointer}
-.nav svg{display:block;width:24px;height:24px;margin:0 auto 3px;stroke:#475569;fill:none;stroke-width:1.9;pointer-events:none}
-.nav a.active{background:#ede9fe;color:#6d28d9;font-weight:800}
+.nav{position:fixed;left:14px;right:14px;bottom:14px;max-width:402px;margin:auto;background:rgba(255,255,255,.98);display:grid;grid-template-columns:repeat(4,1fr);padding:8px;border-radius:27px;box-shadow:0 20px 44px rgba(15,23,42,.18);z-index:30}
+.nav a{color:#3f4a6b;text-decoration:none;text-align:center;font-size:13px;font-weight:600;padding:9px 2px;border-radius:20px;cursor:pointer}
+.nav svg{display:block;width:26px;height:26px;margin:0 auto 4px;stroke:#3f4a6b;fill:none;stroke-width:1.9;pointer-events:none}
+.nav a.active{background:#e9e2ff;color:#6d28d9;font-weight:900}
 .nav a.active svg{stroke:#6d28d9;fill:#6d28d9}
 #full{display:none;position:fixed;inset:0;background:white;z-index:99}
 #bar{height:56px;display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid #e2e8f0}
@@ -121,42 +127,52 @@ iframe{width:100%;height:calc(100% - 56px);border:0}
 </div>
 </div>
 <div class="wrap">
+<span class="sparkle" style="left:2px;top:210px">✦</span>
+<span class="sparkle" style="right:4px;top:255px">✦</span>
 <header>
 <div class="logo"><div class="mark">D</div>DANbuild&nbsp;<span>AI</span></div>
-<div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8s-4 0-4-2.5S12 3 12 8zm0 0s4 0 4-2.5S12 3 12 8z"/></svg>100% FREE</div>
+<div class="badge">🎁 100% <b>FREE</b></div>
 </header>
 <section id="home" class="active">
-<div class="eyebrow">AI APP BUILDER</div>
-<h1>Turn your idea into a<br><em>real app.</em></h1>
-<p class="sub">Describe what you want. DANbuild designs and<br>builds it for you in minutes, no coding needed.</p>
+<h1>Turn your idea<br>into a <em>real app</em>.</h1>
+<p class="sub">Describe it in a sentence.<br>We'll build it in minutes.</p>
 <div class="card">
-<label>What do you want to build?</label>
+<div class="cardtitle"><div class="wand">🪄</div>What do you want to build?</div>
 <div class="inputbox">
-<textarea id="idea" placeholder="Example: A shoe shop with products, cart, search and MoMo checkout..."></textarea>
+<textarea id="idea" placeholder="e.g. An app for my gym to track workouts and book classes..."></textarea>
 <div class="tools">
 <svg onclick="voice()" viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-<svg onclick="surprise()" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8zM19 15l.9 3 3 .9-3 .9-.9 3-.9-3-3-.9 3-.9z"/></svg>
+<svg onclick="surprise()" viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
 </div>
 </div>
-<button onclick="buildApp()">Build My App ✨</button>
+<button onclick="buildApp()">✨ Build My App <span class="arrow">›</span></button>
 <p class="note" id="result">100% free. Your builds are saved to your profile.</p>
 </div>
+<p class="try">Try an example: ✦</p>
 <div class="chips">
 <span class="chip" onclick="useTemplate('A racing game with levels, score and speed controls')">🏎️ Racing game</span>
 <span class="chip" onclick="useTemplate('A gym app with workouts and progress tracking')">🏋️ Gym app</span>
 <span class="chip" onclick="useTemplate('A shoe shop with products, cart, search and MoMo checkout')">👟 Shoe shop</span>
 <span class="chip" onclick="useTemplate('A school app with timetable, homework and results')">🎓 School app</span>
 </div>
-<div class="stats">
-<div class="stat"><div class="icon"><svg viewBox="0 0 24 24"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 3 5 3 3 0 0 0 5 1V6a3 3 0 0 0-3-2zm6 0a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-3 5 3 3 0 0 1-5 1V6a3 3 0 0 1 3-2z"/></svg></div><b>AI Powered</b></div>
-<div class="stat"><div class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><b>Minutes</b><small>To build</small></div>
-<div class="stat"><div class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg></div><b>Global</b><small>All countries</small></div>
+<div class="features">
+<div>
+<div class="feature"><div class="ficon">⚡</div><div><b>No code needed</b><small>Just describe your idea</small></div></div>
+<div class="feature"><div class="ficon">&lt;/&gt;</div><div><b>Ready to publish</b><small>iOS &amp; Android</small></div></div>
+<div class="feature"><div class="ficon">🚀</div><div><b>Build in minutes</b><small>Powered by AI</small></div></div>
+</div>
+<div class="phone">
+<div class="phonehead">♥ My App<div></div><div style="width:48%"></div></div>
+<div class="shoes"><div class="shoe">👟</div><div class="shoe">👟🌿</div></div>
+<div class="preview"><span>✓</span> Preview ready</div>
+<div class="ios">🎨 iOS • Android</div>
+</div>
 </div>
 </section>
 <section id="templates">
 <div class="eyebrow">START FASTER</div>
 <h2>Professional templates</h2>
-<p class="sub">Choose a starting point, then make it yours.</p>
+<p class="sub leftsub">Choose a starting point, then make it yours.</p>
 <div class="card"><div class="grid">
 <div class="template" onclick="useTemplate('A professional shop app with products, cart, search and MoMo payment')"><i>🛍️</i><b>Online Shop</b><small>Products, cart and checkout</small></div>
 <div class="template" onclick="useTemplate('A school app with timetable, homework, results and announcements')"><i>🎓</i><b>School</b><small>Timetable and homework</small></div>
@@ -165,34 +181,14 @@ iframe{width:100%;height:calc(100% - 56px);border:0}
 <div class="template" onclick="useTemplate('A portfolio app to show work, photos, services and contact details')"><i>📸</i><b>Portfolio</b><small>Showcase your work</small></div>
 <div class="template" onclick="useTemplate('A gym app with workout plans, timer and progress tracker')"><i>🏋️</i><b>Fitness</b><small>Workouts and progress</small></div>
 </div></div>
-</section>
-<section id="premium" style="display:none">
-<div class="eyebrow">PREMIUM</div>
-<h2>Simple, honest pricing</h2>
-<p class="sub">Premium is coming soon.</p>
-<div class="card">
-<label style="font-size:16px">Your country</label>
-<select id="country" onchange="showPrices()">
-<option value="GH">🇬🇭 Ghana</option><option value="US">🇺🇸 United States</option>
-<option value="UK">🇬🇧 United Kingdom</option><option value="INT">🌍 Other country</option>
-</select>
-<div id="prices"></div>
-<div class="paybox"><small>PAY WITH MOMO</small><br><b>YOUR_MOMO_NUMBER</b></div>
-<button onclick="trustUnlock()">I Have Paid</button>
-<p class="note left" id="trustMsg"></p>
-<input id="code" placeholder="Enter activation code">
-<button class="secondary" onclick="checkCode()">Activate Premium</button>
-<p class="note left" id="msg"></p>
-</div>
-</section>
-<section id="profile">
+</section><section id="profile">
 <div class="eyebrow">YOUR WORKSPACE</div>
 <h2>My builds</h2>
-<p class="sub">Everything you create with DANbuild, in one place.</p>
+<p class="sub leftsub">Everything you create with DANbuild, in one place.</p>
 <div class="card">
 <div id="userBox"></div>
 <div id="myBuilds"></div>
-<p class="note left" id="premiumStatus"></p>
+<p class="note left">Plan: 100% Free 🎁</p>
 <button class="secondary" onclick="logout()">Logout</button>
 </div>
 </section>
@@ -201,6 +197,7 @@ iframe{width:100%;height:calc(100% - 56px);border:0}
 <nav class="nav">
 <a class="active" onclick="showPage('home',this)"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a2 2 0 0 1-2 2h-4v-7h-6v7H5a2 2 0 0 1-2-2z"/></svg>Home</a>
 <a onclick="showPage('templates',this)"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Templates</a>
+<a href="games.html"><svg viewBox="0 0 24 24"><path d="M7 8h10a5 5 0 0 1 5 5c0 2.8-2.2 5-5 5-1.4 0-2.6-.6-3.5-1.5h-3C9.6 17.4 8.4 18 7 18c-2.8 0-5-2.2-5-5a5 5 0 0 1 5-5zM7.5 11v4M5.5 13h4"/><circle cx="16" cy="11.5" r=".6"/><circle cx="18.5" cy="14" r=".6"/></svg>Games</a>
 <a onclick="showPage('profile',this)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 19a6 6 0 0 1 11 0"/></svg>Profile</a>
 </nav>
 <script>
@@ -273,28 +270,13 @@ box.innerHTML='<div class="userbox"><div class="avatar">'+currentUser.name.charA
 authMode("login");
 showUser();
 if(!currentUser)setTimeout(function(){document.getElementById("auth").style.display="flex";},600);
-let selectedPlan="Monthly";
-const prices={GH:["GH₵2","GH₵25","GH₵200"],US:["$2","$25","$200"],UK:["£2","£25","£200"],INT:["$2","$25","$200"]};
 function showPage(id,el){
-document.querySelectorAll("section").forEach(function(s){s.classList.remove("active");s.style.display="";});
-let page=document.getElementById(id);
-page.classList.add("active");
-if(id==="premium")page.style.display="none";
+document.querySelectorAll("section").forEach(function(s){s.classList.remove("active");});
+document.getElementById(id).classList.add("active");
 document.querySelectorAll(".nav a").forEach(function(a){a.classList.remove("active");});
 if(el)el.classList.add("active");
 window.scrollTo(0,0);
 }
-function planButton(name,desc,price){
-let cls=selectedPlan===name?"plan selected":"plan";
-let pop=name==="Monthly"?' <span class="pop">POPULAR</span>':"";
-return '<button class="'+cls+'" onclick="selectPlan(\''+name+'\')"><span>'+name+pop+'<small>'+desc+'</small></span><span class="price">'+price+'</span></button>';
-}
-function showPrices(){
-let p=prices[document.getElementById("country").value];
-document.getElementById("prices").innerHTML=planButton("Daily","Perfect for testing",p[0])+planButton("Monthly","Best for creators",p[1])+planButton("Yearly","Save the most",p[2]);
-}
-function selectPlan(plan){selectedPlan=plan;showPrices();}
-showPrices();
 function useTemplate(t){document.getElementById("idea").value=t;showPage("home",document.querySelector(".nav a"));}
 function surprise(){
 let ideas=["A food delivery app with menu, cart and order tracking","A music player app with playlists and search","A budget tracker app with income, expenses and charts","A quiz game with levels, timer and leaderboard"];
@@ -329,21 +311,8 @@ function showBuilds(){
 let builds=[];
 try{builds=JSON.parse(localStorage.getItem("danbuild_builds")||"[]");}catch(e){}
 document.getElementById("myBuilds").innerHTML=builds.length?builds.map(function(b){return '<div class="build">▦&nbsp; '+b+'</div>';}).join(""):"<p class='note left'>No builds yet. Create your first app on Home.</p>";
-document.getElementById("premiumStatus").innerText="Plan: 100% Free 🎁";
 }
 showBuilds();
-function trustUnlock(){}
-function todayCode(){
-let d=new Date();
-let text="DANSTAR26-"+d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
-let hash=0;
-for(let i=0;i<text.length;i++)hash=(hash*31+text.charCodeAt(i))>>>0;
-return "DAN"+String(hash%1000000).padStart(6,"0");
-}
-function checkCode(){
-let entered=document.getElementById("code").value.trim().toUpperCase();
-document.getElementById("msg").innerText=entered===todayCode()?"Premium activated ✦":"That code is not valid.";
-}
 </script>
 </body>
 </html>
