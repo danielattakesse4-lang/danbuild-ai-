@@ -7,7 +7,7 @@
 <script src="https://js.puter.com/v2/"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box;font-family:Inter,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;font-family:Inter,Arial,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none}
 html{zoom:.8}
 body{margin:0;color:#070b1a;background:radial-gradient(420px 340px at 100% 0%,rgba(96,165,250,.65),transparent 65%),radial-gradient(380px 380px at 0% 30%,rgba(196,181,253,.55),transparent 65%),linear-gradient(180deg,#eef0ff,#e3edff 60%,#cfe4ff);padding:0 24px 104px;min-height:100vh;overflow-x:hidden}
 .wrap{max-width:430px;margin:auto}
@@ -27,13 +27,13 @@ h2{font-size:32px;letter-spacing:-1.2px;margin:12px 0}
 .card{background:rgba(255,255,255,.97);border-radius:26px;padding:22px 20px;margin:24px 0 16px;box-shadow:0 20px 45px rgba(76,64,175,.15)}
 .card label{font-size:20px;font-weight:900;letter-spacing:-.5px}
 .inputbox{position:relative;margin:16px 0 14px}
-textarea,input,select{width:100%;padding:15px;border:1.5px solid #e5e7f5;border-radius:15px;font-size:16px;background:#fbfcff;outline:none;color:#0f172a}
+textarea,input,select{width:100%;padding:15px;border:1.5px solid #e5e7f5;border-radius:15px;font-size:16px;background:#fbfcff;outline:none;color:#0f172a;user-select:text}
 textarea{height:132px;resize:none;padding-bottom:44px;line-height:1.45}
 textarea::placeholder{color:#64748b}
 .tools{position:absolute;right:14px;bottom:12px;display:flex;gap:16px}
 .tools svg{width:21px;height:21px;stroke:#94a3b8;cursor:pointer}
 .tools svg:last-child{stroke:#7c3aed}
-button{width:100%;padding:16px;border:0;border-radius:14px;background:linear-gradient(90deg,#7c3aed,#2563eb);color:white;font-size:17px;font-weight:800;margin:6px 0;box-shadow:0 14px 26px rgba(99,70,229,.28)}
+button{width:100%;padding:16px;border:0;border-radius:14px;background:linear-gradient(90deg,#7c3aed,#2563eb);color:white;font-size:17px;font-weight:800;margin:6px 0;box-shadow:0 14px 26px rgba(99,70,229,.28);cursor:pointer}
 .secondary{background:white;color:#0f172a;border:1.5px solid #e2e8f0;box-shadow:none}
 .note{font-size:13px;color:#64748b;line-height:1.5;text-align:center;margin:13px 0 0}
 .left{text-align:left}
@@ -56,8 +56,8 @@ button{width:100%;padding:16px;border:0;border-radius:14px;background:linear-gra
 .paybox small{color:#cbd5e1}.paybox b{font-size:19px}
 .build{background:#f5f0ff;border:1px solid #e9e5ff;padding:14px;border-radius:15px;margin:9px 0;font-weight:600;font-size:14px}
 .nav{position:fixed;left:16px;right:16px;bottom:14px;max-width:398px;margin:auto;background:rgba(255,255,255,.97);display:grid;grid-template-columns:repeat(4,1fr);padding:7px;border-radius:24px;box-shadow:0 18px 42px rgba(15,23,42,.17);z-index:30}
-.nav a{color:#475569;text-decoration:none;text-align:center;font-size:12px;font-weight:600;padding:8px 2px;border-radius:17px}
-.nav svg{display:block;width:24px;height:24px;margin:0 auto 3px;stroke:#475569;fill:none;stroke-width:1.9}
+.nav a{color:#475569;text-decoration:none;text-align:center;font-size:12px;font-weight:600;padding:8px 2px;border-radius:17px;cursor:pointer}
+.nav svg{display:block;width:24px;height:24px;margin:0 auto 3px;stroke:#475569;fill:none;stroke-width:1.9;pointer-events:none}
 .nav a.active{background:#ede9fe;color:#6d28d9;font-weight:800}
 .nav a.active svg{stroke:#6d28d9;fill:#6d28d9}
 #full{display:none;position:fixed;inset:0;background:white;z-index:99}
@@ -116,7 +116,7 @@ iframe{width:100%;height:calc(100% - 56px);border:0}
 </div>
 <button id="authBtn" onclick="submitAuth()">Login</button>
 <p id="authMsg"></p>
-<p class="switch" id="authSwitch">Don't have an account? <b onclick="authMode('signup')">Sign up</b></p>
+<p class="switch" id="authSwitch"></p>
 <p class="guest" onclick="guestLogin()">Continue as guest</p>
 </div>
 </div>
@@ -199,14 +199,15 @@ iframe{width:100%;height:calc(100% - 56px);border:0}
 </div>
 <div id="full"><div id="bar"><button id="back" onclick="closeApp()">← Back</button><b>Your App</b></div><iframe id="frame"></iframe></div>
 <nav class="nav">
-<a href="#" class="active" onclick="showPage('home',this);return false"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a2 2 0 0 1-2 2h-4v-7h-6v7H5a2 2 0 0 1-2-2z"/></svg>Home</a>
-<a href="#" onclick="showPage('templates',this);return false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Templates</a>
-<a href="#" onclick="showPage('premium',this);return false"><svg viewBox="0 0 24 24"><path d="M3 18h18M4 16L2.5 7 8 11l4-6 4 6 5.5-4L20 16z"/></svg>Premium</a>
-<a href="#" onclick="showPage('profile',this);return false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 19a6 6 0 0 1 11 0"/></svg>Profile</a>
+<a class="active" onclick="showPage('home',this)"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a2 2 0 0 1-2 2h-4v-7h-6v7H5a2 2 0 0 1-2-2z"/></svg>Home</a>
+<a onclick="showPage('templates',this)"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Templates</a>
+<a onclick="showPage('premium',this)"><svg viewBox="0 0 24 24"><path d="M3 18h18M4 16L2.5 7 8 11l4-6 4 6 5.5-4L20 16z"/></svg>Premium</a>
+<a onclick="showPage('profile',this)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 19a6 6 0 0 1 11 0"/></svg>Profile</a>
 </nav>
 <script>
 let mode="login";
-let currentUser=JSON.parse(localStorage.getItem("danbuild_user")||"null");
+let currentUser=null;
+try{currentUser=JSON.parse(localStorage.getItem("danbuild_user")||"null");}catch(e){}
 function authMode(m){
 mode=m;
 document.getElementById("tabLogin").classList.toggle("on",m==="login");
@@ -215,7 +216,9 @@ document.getElementById("nameField").style.display=m==="signup"?"block":"none";
 document.getElementById("authBtn").innerText=m==="signup"?"Create Account":"Login";
 document.getElementById("authTitle").innerHTML=m==="signup"?"Create your account":"Welcome back 👋";
 document.getElementById("authText").innerText=m==="signup"?"Sign up free and start building your first app today.":"Login to continue building amazing apps.";
-document.getElementById("authSwitch").innerHTML=m==="signup"?"Already have an account? <b onclick=\"authMode('login')\">Login</b>":"Don't have an account? <b onclick=\"authMode('signup')\">Sign up</b>";
+let sw=document.getElementById("authSwitch");
+sw.innerHTML=m==="signup"?"Already have an account? <b>Login</b>":"New here? <b>Sign up</b>";
+sw.querySelector("b").onclick=function(){authMode(m==="signup"?"login":"signup");};
 document.getElementById("authMsg").innerText="";
 }
 function togglePass(){
@@ -227,18 +230,19 @@ function submitAuth(){
 let name=document.getElementById("authName").value.trim();
 let email=document.getElementById("authEmail").value.trim().toLowerCase();
 let pass=document.getElementById("authPass").value;
-let accounts=JSON.parse(localStorage.getItem("danbuild_accounts")||"[]");
-if(!email.includes("@")||!email.includes("."))return authError("Enter a valid email address.");
+let accounts=[];
+try{accounts=JSON.parse(localStorage.getItem("danbuild_accounts")||"[]");}catch(e){}
+if(email.indexOf("@")<1||email.indexOf(".")<0)return authError("Enter a valid email address.");
 if(pass.length<6)return authError("Password must be at least 6 characters.");
 if(mode==="signup"){
 if(name.length<2)return authError("Enter your full name.");
-if(accounts.find(a=>a.email===email))return authError("Account already exists. Please login.");
+if(accounts.find(function(a){return a.email===email;}))return authError("Account already exists. Please login.");
 let user={name:name,email:email,pass:pass};
 accounts.push(user);
 localStorage.setItem("danbuild_accounts",JSON.stringify(accounts));
 loginUser(user);
 }else{
-let user=accounts.find(a=>a.email===email&&a.pass===pass);
+let user=accounts.find(function(a){return a.email===email&&a.pass===pass;});
 if(!user)return authError("Wrong email or password. If you are new, tap Sign Up.");
 loginUser(user);
 }
@@ -265,28 +269,94 @@ showPage("home",document.querySelector(".nav a"));
 function showUser(){
 let box=document.getElementById("userBox");
 if(!currentUser){box.innerHTML="";return;}
-box.innerHTML=`<div class="userbox"><div class="avatar">${currentUser.name.charAt(0).toUpperCase()}</div><div><b>${currentUser.name}</b><small>${currentUser.email}</small></div></div>`;
+box.innerHTML='<div class="userbox"><div class="avatar">'+currentUser.name.charAt(0).toUpperCase()+'</div><div><b>'+currentUser.name+'</b><small>'+currentUser.email+'</small></div></div>';
 }
+authMode("login");
 showUser();
-if(!currentUser)setTimeout(()=>{document.getElementById("auth").style.display="flex";},600);
+if(!currentUser)setTimeout(function(){document.getElementById("auth").style.display="flex";},600);
 let selectedPlan="Monthly";
 const prices={GH:["GH₵2","GH₵25","GH₵200"],US:["$2","$25","$200"],UK:["£2","£25","£200"],INT:["$2","$25","$200"]};
 function showPage(id,el){
-document.querySelectorAll("section").forEach(s=>s.classList.remove("active"));
+document.querySelectorAll("section").forEach(function(s){s.classList.remove("active");});
 document.getElementById(id).classList.add("active");
-document.querySelectorAll(".nav a").forEach(a=>a.classList.remove("active"));
+document.querySelectorAll(".nav a").forEach(function(a){a.classList.remove("active");});
 if(el)el.classList.add("active");
 window.scrollTo(0,0);
 }
+function planButton(name,desc,price){
+let cls=selectedPlan===name?"plan selected":"plan";
+let pop=name==="Monthly"?' <span class="pop">POPULAR</span>':"";
+return '<button class="'+cls+'" onclick="selectPlan(\''+name+'\')"><span>'+name+pop+'<small>'+desc+'</small></span><span class="price">'+price+'</span></button>';
+}
 function showPrices(){
 let p=prices[document.getElementById("country").value];
-document.getElementById("prices").innerHTML=
-`<button class="plan ${selectedPlan=='Daily'?'selected':''}" onclick="selectPlan('Daily')"><span>Daily<small>Perfect for testing</small></span><span class="price">${p[0]}</span></button>
-<button class="plan ${selectedPlan=='Monthly'?'selected':''}" onclick="selectPlan('Monthly')"><span>Monthly <span class="pop">POPULAR</span><small>Best for creators</small></span><span class="price">${p[1]}</span></button>
-<button class="plan ${selectedPlan=='Yearly'?'selected':''}" onclick="selectPlan('Yearly')"><span>Yearly<small>Save the most</small></span><span class="price">${p[2]}</span></button>`;
+document.getElementById("prices").innerHTML=planButton("Daily","Perfect for testing",p[0])+planButton("Monthly","Best for creators",p[1])+planButton("Yearly","Save the most",p[2]);
 }
 function selectPlan(plan){selectedPlan=plan;showPrices();}
 showPrices();
 function useTemplate(t){document.getElementById("idea").value=t;showPage("home",document.querySelector(".nav a"));}
 function surprise(){
-let ideas=["A food delivery app with menu, cart and order trackin
+let ideas=["A food delivery app with menu, cart and order tracking","A music player app with playlists and search","A budget tracker app with income, expenses and charts","A quiz game with levels, timer and leaderboard"];
+document.getElementById("idea").value=ideas[Math.floor(Math.random()*ideas.length)];
+}
+function voice(){
+let SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR){alert("Voice is not supported on this browser");return;}
+let rec=new SR();rec.lang="en-US";rec.start();
+document.getElementById("result").innerText="Listening... speak your idea 🎙️";
+rec.onresult=function(e){document.getElementById("idea").value=e.results[0][0].transcript;document.getElementById("result").innerText="Free to start. Your builds are saved to your profile.";};
+}
+async function buildApp(){
+let idea=document.getElementById("idea").value.trim();
+if(!idea){alert("Describe your app first");return;}
+let builds=[];
+try{builds=JSON.parse(localStorage.getItem("danbuild_builds")||"[]");}catch(e){}
+builds.unshift(idea);localStorage.setItem("danbuild_builds",JSON.stringify(builds));showBuilds();
+let r=document.getElementById("result");r.innerText="Building your app... This can take a moment.";
+try{
+let res=await puter.ai.chat("Create ONE complete, professional, working HTML file for this app: "+idea+". Return ONLY HTML code, no markdown and no explanation. NEVER use the name Nova. Invent a unique name from the idea itself. Make it beautiful, mobile friendly, modern, and fully interactive with working buttons and data.");
+let code=typeof res==="string"?res:((res.message&&res.message.content)||res.text||String(res));
+code=code.replace(/```html|```/g,"").trim();
+code=code.split("Nova").join("DAN");
+document.getElementById("frame").srcdoc=code;
+document.getElementById("full").style.display="block";
+r.innerText="Your app is ready. Saved to My Builds.";
+}catch(e){r.innerText="Something went wrong. Please try again.";}
+}
+function closeApp(){document.getElementById("full").style.display="none";}
+function showBuilds(){
+let builds=[];
+try{builds=JSON.parse(localStorage.getItem("danbuild_builds")||"[]");}catch(e){}
+document.getElementById("myBuilds").innerHTML=builds.length?builds.map(function(b){return '<div class="build">▦&nbsp; '+b+'</div>';}).join(""):"<p class='note left'>No builds yet. Create your first app on Home.</p>";
+let until=+localStorage.getItem("danbuild_premium_until")||0;
+let trust=+localStorage.getItem("danbuild_trust_until")||0;
+document.getElementById("premiumStatus").innerText=until>Date.now()?"Plan: Premium active ✦":trust>Date.now()?"Plan: Premium verification access until 6:00 PM":"Plan: Free trial, 10 days";
+}
+showBuilds();
+function trustUnlock(){
+let end=new Date();end.setHours(18,0,0,0);if(Date.now()>=end)end.setDate(end.getDate()+1);
+localStorage.setItem("danbuild_trust_until",end.getTime());
+document.getElementById("trustMsg").innerText="Access unlocked until 6:00 PM while we verify your payment. Please send your payment screenshot on WhatsApp.";
+showBuilds();
+}
+function todayCode(){
+let d=new Date();
+let text="DANSTAR26-"+d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+let hash=0;
+for(let i=0;i<text.length;i++)hash=(hash*31+text.charCodeAt(i))>>>0;
+return "DAN"+String(hash%1000000).padStart(6,"0");
+}
+function checkCode(){
+let entered=document.getElementById("code").value.trim().toUpperCase();
+if(entered===todayCode()){
+let days=selectedPlan==="Daily"?1:selectedPlan==="Yearly"?365:30;
+localStorage.setItem("danbuild_premium_until",Date.now()+days*86400000);
+document.getElementById("msg").innerText="Premium activated: "+selectedPlan+" ✦";
+}else{
+document.getElementById("msg").innerText="That code is not valid. Check it and try again.";
+}
+showBuilds();
+}
+</script>
+</body>
+</html>
