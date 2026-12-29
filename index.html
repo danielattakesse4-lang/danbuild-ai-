@@ -1,44 +1,55 @@
 <!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DANbuild AI</title>
 <script src="https://js.puter.com/v2/"></script>
 <style>
-body{margin:0;font-family:Arial;background:#0a0a0a;color:white;text-align:center}
-.logo{font-size:36px;font-weight:bold;margin-top:30px}.logo span{color:#00c853}
-textarea{width:90%;max-width:500px;height:90px;border-radius:15px;padding:15px;font-size:16px;border:2px solid #00c853;background:#111;color:white}
-button{background:#00c853;border:0;padding:15px 30px;border-radius:30px;font-size:18px;font-weight:bold;margin-top:15px}
-iframe{width:94%;max-width:420px;height:600px;border:0;border-radius:20px;background:white;margin:20px auto;display:none}
-</style>
-</head>
-<body>
-<div class="logo">DAN<span>build</span> AI</div>
-<p style="color:#aaa">Type any idea. AI will generate your app.</p>
-<textarea id="idea" placeholder="Example: a gym app with workout plans"></textarea><br>
-<button onclick="generate()">Generate with AI</button>
-<p id="status"></p>
-<iframe id="app"></iframe>
+*{box-sizing:border-box;font-family:system-ui}body{margin:0;background:linear-gradient(180deg,#f5f3ff,#ecfeff);color:#17112e;text-align:center;padding:28px 18px}
+.logo{width:92px;height:92px;margin:auto;border-radius:26px;background:#0b0620;color:#8b5cf6;display:grid;place-items:center;font-size:58px;font-weight:900;box-shadow:0 15px 35px #8b5cf655;position:relative}
+.logo span{position:absolute;right:8px;top:2px;font-size:22px}
+h1{font-size:42px;margin:14px 0 4px}h1 b{color:#7c3aed}.sub{color:#655f7a;font-size:18px}
+.card{background:white;max-width:650px;margin:24px auto;padding:20px;border-radius:28px;box-shadow:0 15px 40px #0001}
+textarea{width:100%;height:110px;border:2px solid #e9e5ff;border-radius:18px;padding:16px;font-size:18px;resize:none;outline:none}
+button{border:0;cursor:pointer;font-weight:800}
+#go{width:100%;padding:17px;margin-top:14px;border-radius:18px;background:linear-gradient(90deg,#7c3aed,#06b6d4);color:white;font-size:19px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.chip{background:#f1efff;padding:10px 14px;border-radius:99px}
+#status{margin:16px;font-weight:700;color:#7c3aed}
+#full{position:fixed;inset:0;background:white;display:none;z-index:99}
+#bar{height:56px;display:flex;align-items:center;gap:10px;padding:8px 12px;background:#0b0620;color:white}
+#back{background:white;padding:10px 16px;border-radius:99px}
+iframe{width:100%;height:calc(100% - 56px);border:0}
+</style></head><body>
+<div class="logo">D<span>✨</span></div>
+<h1>DAN<b>build</b> AI</h1>
+<p class="sub">Hi 👋 Tell me your idea.<br>I will build your app for you.</p>
+<div class="card">
+<textarea id="idea" placeholder="Example: a gym app with workout plans"></textarea>
+<button id="go" onclick="build()">✨ Build My App</button>
+<div class="chips">
+<button class="chip" onclick="setIdea('a fun racing game')">🏎️ Racing game</button>
+<button class="chip" onclick="setIdea('a gym app with workout plans')">💪 Gym app</button>
+<button class="chip" onclick="setIdea('a shop for shoes with prices in Ghana cedis')">👟 Shoe shop</button>
+<button class="chip" onclick="setIdea('a calculator app')">🧮 Calculator</button>
+</div><div id="status"></div></div>
+<p>Made with DANbuild AI 🇬🇭</p>
+<div id="full"><div id="bar"><button id="back" onclick="closeApp()">← Back</button><b>Your App</b></div><iframe id="app"></iframe></div>
 <script>
-async function generate(){
-let idea=document.getElementById('idea').value;
+function setIdea(t){document.getElementById('idea')['value']=t}
+function closeApp(){document.getElementById('full')['style']['display']='none'}
+async function build(){
+let idea=document.getElementById('idea')['value'];
 let status=document.getElementById('status');
-let frame=document.getElementById('app');
-if(!idea){alert('Type your idea first');return;}
-status.innerText='AI is building your app... wait 20-40 seconds';
-frame.style.display='none';
+if(!idea.trim()){alert('Type your idea first');return}
+status['textContent']='Building your app, please wait ✨';
 try{
-let res=await puter.ai.chat('Create a complete single HTML file mobile app for: '+idea+'. Use nice CSS, green buttons, prices in dollars, working buttons with JavaScript alert. Return ONLY HTML code, no explanation, no markdown.');
-let code=res.message.content;
-code=code.replace('```html','').replace('```','');
-frame.srcdoc=code;
-frame.style.display='block';
-status.innerText='Done! Your AI app is ready.';
-}catch(e){
-status.innerText='Error: '+e.message;
+let chat=window['puter']['ai']['chat'];
+let r=await chat('Create ONE complete mobile-friendly HTML file for: '+idea+'. Return ONLY HTML code, no explanation, no markdown. Make it beautiful, interactive, working buttons, fits phone screen.');
+let text=r['message'] ? r['message']['content'] : String(r);
+let code=text.replace(/```html/g,'').replace(/```/g,'').trim();
+document.getElementById('app')['srcdoc']=code;
+document.getElementById('full')['style']['display']='block';
+status['textContent']='';
+}catch(e){status['textContent']='Something went wrong, try again.'}
 }
-}
-</script>
-</body>
-</html>
+</script></body></html>
