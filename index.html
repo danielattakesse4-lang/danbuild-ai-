@@ -8,7 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;font-family:Inter,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
-body{margin:0;color:#070b1a;background:radial-gradient(420px 340px at 100% 0%,rgba(96,165,250,.65),transparent 65%),radial-gradient(380px 380px at 0% 30%,rgba(196,181,253,.55),transparent 65%),linear-gradient(180deg,#eef0ff,#e3edff 60%,#cfe4ff);padding:0 24px 104px;min-height:100vh}
+html{zoom:.8}
+body{margin:0;color:#070b1a;background:radial-gradient(420px 340px at 100% 0%,rgba(96,165,250,.65),transparent 65%),radial-gradient(380px 380px at 0% 30%,rgba(196,181,253,.55),transparent 65%),linear-gradient(180deg,#eef0ff,#e3edff 60%,#cfe4ff);padding:0 24px 104px;min-height:100vh;overflow-x:hidden}
 .wrap{max-width:430px;margin:auto}
 header{display:flex;justify-content:space-between;align-items:center;padding:24px 0 30px}
 .logo{display:flex;align-items:center;gap:9px;font-size:22px;font-weight:900;letter-spacing:-.8px}
@@ -63,20 +64,71 @@ button{width:100%;padding:16px;border:0;border-radius:14px;background:linear-gra
 #bar{height:56px;display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid #e2e8f0}
 #back{width:auto;background:white;color:#111;border:1px solid #ddd;padding:9px 15px;box-shadow:none;margin:0;font-size:15px}
 iframe{width:100%;height:calc(100% - 56px);border:0}
+#auth{display:none;position:fixed;inset:0;background:rgba(7,11,26,.58);backdrop-filter:blur(7px);z-index:200;align-items:center;justify-content:center;padding:22px}
+.authcard{background:white;width:100%;max-width:390px;border-radius:30px;padding:30px 26px 24px;box-shadow:0 30px 70px rgba(0,0,0,.3);animation:pop .35s ease;max-height:94vh;overflow-y:auto}
+@keyframes pop{from{transform:scale(.9) translateY(16px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+.popmark{width:64px;height:64px;margin:0 auto 14px;border-radius:19px;display:grid;place-items:center;color:white;font-size:40px;font-weight:900;font-style:italic;background:linear-gradient(135deg,#9333ea,#2563eb);box-shadow:0 16px 32px rgba(99,70,229,.35)}
+.authcard h3{font-size:26px;letter-spacing:-.8px;margin:0 0 8px;text-align:center}
+.authcard h3 span{color:#6d28d9}
+.authcard>p{color:#475569;font-size:14px;line-height:1.5;margin:0 0 16px;text-align:center}
+.free{display:block;width:fit-content;margin:0 auto 18px;background:#ede9fe;color:#6d28d9;font-weight:900;font-size:12px;padding:8px 13px;border-radius:999px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:#f1f5f9;padding:5px;border-radius:15px;margin-bottom:18px}
+.tabs button{margin:0;padding:12px;background:transparent;color:#64748b;box-shadow:none;font-size:15px}
+.tabs button.on{background:white;color:#6d28d9;box-shadow:0 6px 16px rgba(15,23,42,.1)}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;font-weight:800;margin:0 0 7px 2px}
+.passbox{position:relative}
+.passbox span{position:absolute;right:15px;top:15px;cursor:pointer;font-size:18px}
+#authMsg{font-size:13px;text-align:center;margin:10px 0 0;line-height:1.5}
+.switch{text-align:center;font-size:14px;color:#64748b;margin:16px 0 0}
+.switch b{color:#6d28d9;cursor:pointer}
+.guest{text-align:center;font-size:13px;color:#94a3b8;margin:14px 0 0;cursor:pointer}
+.userbox{display:flex;align-items:center;gap:13px;background:#f5f0ff;border:1px solid #e9e5ff;border-radius:18px;padding:15px;margin-bottom:14px}
+.avatar{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;color:white;font-size:22px;font-weight:900;background:linear-gradient(135deg,#9333ea,#2563eb)}
+.userbox b{display:block;font-size:17px}.userbox small{color:#64748b}
 </style>
 </head>
 <body>
+<div id="auth">
+<div class="authcard">
+<div class="popmark">D</div>
+<h3 id="authTitle">Welcome to DANbuild <span>AI</span></h3>
+<p id="authText">Login to continue building amazing apps.</p>
+<div class="free">🎁 10 DAYS FREE FOR NEW USERS</div>
+<div class="tabs">
+<button id="tabLogin" class="on" onclick="authMode('login')">Login</button>
+<button id="tabSignup" onclick="authMode('signup')">Sign Up</button>
+</div>
+<div class="field" id="nameField" style="display:none">
+<label>Full name</label>
+<input id="authName" placeholder="Enter your full name">
+</div>
+<div class="field">
+<label>Email address</label>
+<input id="authEmail" type="email" placeholder="Enter your email">
+</div>
+<div class="field">
+<label>Password</label>
+<div class="passbox">
+<input id="authPass" type="password" placeholder="Enter your password">
+<span onclick="togglePass()">👁️</span>
+</div>
+</div>
+<button id="authBtn" onclick="submitAuth()">Login</button>
+<p id="authMsg"></p>
+<p class="switch" id="authSwitch">Don't have an account? <b onclick="authMode('signup')">Sign up</b></p>
+<p class="guest" onclick="guestLogin()">Continue as guest</p>
+</div>
+</div>
 <div class="wrap">
 <header>
 <div class="logo"><div class="mark">D</div>DANbuild&nbsp;<span>AI</span></div>
 <div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8s-4 0-4-2.5S12 3 12 8zm0 0s4 0 4-2.5S12 3 12 8z"/></svg>10 DAYS FREE</div>
 </header>
-
 <section id="home" class="active">
 <div class="eyebrow">AI APP BUILDER</div>
 <h1>Turn your idea into a<br><em>real app.</em></h1>
 <p class="sub">Describe what you want. DANbuild designs and<br>builds it for you in minutes, no coding needed.</p>
-
 <div class="card">
 <label>What do you want to build?</label>
 <div class="inputbox">
@@ -89,21 +141,18 @@ iframe{width:100%;height:calc(100% - 56px);border:0}
 <button onclick="buildApp()">Build My App ✨</button>
 <p class="note" id="result">Free to start. Your builds are saved to your profile.</p>
 </div>
-
 <div class="chips">
 <span class="chip" onclick="useTemplate('A racing game with levels, score and speed controls')">🏎️ Racing game</span>
 <span class="chip" onclick="useTemplate('A gym app with workouts and progress tracking')">🏋️ Gym app</span>
 <span class="chip" onclick="useTemplate('A shoe shop with products, cart, search and MoMo checkout')">👟 Shoe shop</span>
 <span class="chip" onclick="useTemplate('A school app with timetable, homework and results')">🎓 School app</span>
 </div>
-
 <div class="stats">
 <div class="stat"><div class="icon"><svg viewBox="0 0 24 24"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 3 5 3 3 0 0 0 5 1V6a3 3 0 0 0-3-2zm6 0a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-3 5 3 3 0 0 1-5 1V6a3 3 0 0 1 3-2z"/></svg></div><b>AI Powered</b></div>
 <div class="stat"><div class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><b>Minutes</b><small>To build</small></div>
 <div class="stat"><div class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg></div><b>Global</b><small>All countries</small></div>
 </div>
 </section>
-
 <section id="templates">
 <div class="eyebrow">START FASTER</div>
 <h2>Professional templates</h2>
@@ -117,7 +166,6 @@ iframe{width:100%;height:calc(100% - 56px);border:0}
 <div class="template" onclick="useTemplate('A gym app with workout plans, timer and progress tracker')"><i>🏋️</i><b>Fitness</b><small>Workouts and progress</small></div>
 </div></div>
 </section>
-
 <section id="premium">
 <div class="eyebrow">PREMIUM</div>
 <h2>Simple, honest pricing</h2>
@@ -137,25 +185,90 @@ iframe{width:100%;height:calc(100% - 56px);border:0}
 <p class="note left" id="msg"></p>
 </div>
 </section>
-
 <section id="profile">
 <div class="eyebrow">YOUR WORKSPACE</div>
 <h2>My builds</h2>
 <p class="sub">Everything you create with DANbuild, in one place.</p>
-<div class="card"><div id="myBuilds"></div><p class="note left" id="premiumStatus"></p></div>
+<div class="card">
+<div id="userBox"></div>
+<div id="myBuilds"></div>
+<p class="note left" id="premiumStatus"></p>
+<button class="secondary" onclick="logout()">Logout</button>
+</div>
 </section>
 </div>
-
 <div id="full"><div id="bar"><button id="back" onclick="closeApp()">← Back</button><b>Your App</b></div><iframe id="frame"></iframe></div>
-
 <nav class="nav">
 <a href="#" class="active" onclick="showPage('home',this);return false"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a2 2 0 0 1-2 2h-4v-7h-6v7H5a2 2 0 0 1-2-2z"/></svg>Home</a>
 <a href="#" onclick="showPage('templates',this);return false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Templates</a>
 <a href="#" onclick="showPage('premium',this);return false"><svg viewBox="0 0 24 24"><path d="M3 18h18M4 16L2.5 7 8 11l4-6 4 6 5.5-4L20 16z"/></svg>Premium</a>
 <a href="#" onclick="showPage('profile',this);return false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 19a6 6 0 0 1 11 0"/></svg>Profile</a>
 </nav>
-
 <script>
+let mode="login";
+let currentUser=JSON.parse(localStorage.getItem("danbuild_user")||"null");
+function authMode(m){
+mode=m;
+document.getElementById("tabLogin").classList.toggle("on",m==="login");
+document.getElementById("tabSignup").classList.toggle("on",m==="signup");
+document.getElementById("nameField").style.display=m==="signup"?"block":"none";
+document.getElementById("authBtn").innerText=m==="signup"?"Create Account":"Login";
+document.getElementById("authTitle").innerHTML=m==="signup"?"Create your account":"Welcome back 👋";
+document.getElementById("authText").innerText=m==="signup"?"Sign up free and start building your first app today.":"Login to continue building amazing apps.";
+document.getElementById("authSwitch").innerHTML=m==="signup"?"Already have an account? <b onclick=\"authMode('login')\">Login</b>":"Don't have an account? <b onclick=\"authMode('signup')\">Sign up</b>";
+document.getElementById("authMsg").innerText="";
+}
+function togglePass(){
+let p=document.getElementById("authPass");
+p.type=p.type==="password"?"text":"password";
+}
+function authError(t){let m=document.getElementById("authMsg");m.style.color="#dc2626";m.innerText=t;}
+function submitAuth(){
+let name=document.getElementById("authName").value.trim();
+let email=document.getElementById("authEmail").value.trim().toLowerCase();
+let pass=document.getElementById("authPass").value;
+let accounts=JSON.parse(localStorage.getItem("danbuild_accounts")||"[]");
+if(!email.includes("@")||!email.includes("."))return authError("Enter a valid email address.");
+if(pass.length<6)return authError("Password must be at least 6 characters.");
+if(mode==="signup"){
+if(name.length<2)return authError("Enter your full name.");
+if(accounts.find(a=>a.email===email))return authError("Account already exists. Please login.");
+let user={name:name,email:email,pass:pass};
+accounts.push(user);
+localStorage.setItem("danbuild_accounts",JSON.stringify(accounts));
+loginUser(user);
+}else{
+let user=accounts.find(a=>a.email===email&&a.pass===pass);
+if(!user)return authError("Wrong email or password. If you are new, tap Sign Up.");
+loginUser(user);
+}
+}
+function loginUser(user){
+currentUser={name:user.name,email:user.email};
+localStorage.setItem("danbuild_user",JSON.stringify(currentUser));
+document.getElementById("auth").style.display="none";
+showUser();
+}
+function guestLogin(){
+currentUser={name:"Guest",email:"guest@danbuild.ai"};
+localStorage.setItem("danbuild_user",JSON.stringify(currentUser));
+document.getElementById("auth").style.display="none";
+showUser();
+}
+function logout(){
+localStorage.removeItem("danbuild_user");
+currentUser=null;
+authMode("login");
+document.getElementById("auth").style.display="flex";
+showPage("home",document.querySelector(".nav a"));
+}
+function showUser(){
+let box=document.getElementById("userBox");
+if(!currentUser){box.innerHTML="";return;}
+box.innerHTML=`<div class="userbox"><div class="avatar">${currentUser.name.charAt(0).toUpperCase()}</div><div><b>${currentUser.name}</b><small>${currentUser.email}</small></div></div>`;
+}
+showUser();
+if(!currentUser)setTimeout(()=>{document.getElementById("auth").style.display="flex";},600);
 let selectedPlan="Monthly";
 const prices={GH:["GH₵2","GH₵25","GH₵200"],US:["$2","$25","$200"],UK:["£2","£25","£200"],INT:["$2","$25","$200"]};
 function showPage(id,el){
@@ -176,59 +289,4 @@ function selectPlan(plan){selectedPlan=plan;showPrices();}
 showPrices();
 function useTemplate(t){document.getElementById("idea").value=t;showPage("home",document.querySelector(".nav a"));}
 function surprise(){
-let ideas=["A food delivery app with menu, cart and order tracking","A music player app with playlists and search","A budget tracker app with income, expenses and charts","A quiz game with levels, timer and leaderboard"];
-document.getElementById("idea").value=ideas[Math.floor(Math.random()*ideas.length)];
-}
-function voice(){
-let SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!SR){alert("Voice is not supported on this browser");return;}
-let rec=new SR();rec.lang="en-US";rec.start();
-document.getElementById("result").innerText="Listening... speak your idea 🎙️";
-rec.onresult=e=>{document.getElementById("idea").value=e.results[0][0].transcript;document.getElementById("result").innerText="Free to start. Your builds are saved to your profile.";};
-}
-async function buildApp(){
-let idea=document.getElementById("idea").value.trim();
-if(!idea){alert("Describe your app first");return;}
-let builds=JSON.parse(localStorage.getItem("danbuild_builds")||"[]");
-builds.unshift(idea);localStorage.setItem("danbuild_builds",JSON.stringify(builds));showBuilds();
-let r=document.getElementById("result");r.innerText="Building your app... This can take a moment.";
-try{
-let res=await puter.ai.chat("Create ONE complete, professional, working HTML file for this app: "+idea+". Return ONLY HTML code, no markdown and no explanation. Make it beautiful, mobile friendly, modern, and fully interactive with working buttons and data.");
-let code=typeof res==="string"?res:(res.message?.content||res.text||String(res));
-code=code.replace(/```html|```/g,"").trim();
-code=code.replaceAll("Nova","DAN");document.getElementById("frame").srcdoc=code;
-document.getElementById("full").style.display="block";
-r.innerText="Your app is ready. Saved to My Builds.";
-}catch(e){r.innerText="Something went wrong. Please try again.";}
-}
-function closeApp(){document.getElementById("full").style.display="none";}
-function showBuilds(){
-let builds=JSON.parse(localStorage.getItem("danbuild_builds")||"[]");
-document.getElementById("myBuilds").innerHTML=builds.length?builds.map(b=>`<div class="build">▦&nbsp; ${b}</div>`).join(""):"<p class='note left'>No builds yet. Create your first app on Home.</p>";
-let until=+localStorage.getItem("danbuild_premium_until")||0,trust=+localStorage.getItem("danbuild_trust_until")||0;
-document.getElementById("premiumStatus").innerText=until>Date.now()?"Plan: Premium active ✦":trust>Date.now()?"Plan: Premium verification access until 6:00 PM":"Plan: Free trial, 10 days";
-}
-showBuilds();
-function trustUnlock(){
-let end=new Date();end.setHours(18,0,0,0);if(Date.now()>=end)end.setDate(end.getDate()+1);
-localStorage.setItem("danbuild_trust_until",end.getTime());
-document.getElementById("trustMsg").innerText="Access unlocked until 6:00 PM while we verify your payment. Please send your payment screenshot on WhatsApp.";
-showBuilds();
-}
-function todayCode(){
-let d=new Date(),text="DANSTAR26-"+d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(),hash=0;
-for(let i=0;i<text.length;i++)hash=(hash*31+text.charCodeAt(i))>>>0;
-return "DAN"+(hash%1000000).toString().padStart(6,"0");
-}
-function checkCode(){
-let entered=document.getElementById("code").value.trim().toUpperCase();
-if(entered===todayCode()){
-let days=selectedPlan==="Daily"?1:selectedPlan==="Yearly"?365:30;
-localStorage.setItem("danbuild_premium_until",Date.now()+days*86400000);
-document.getElementById("msg").innerText="Premium activated: "+selectedPlan+" ✦";
-}else document.getElementById("msg").innerText="That code is not valid. Check it and try again.";
-showBuilds();
-}
-</script>
-</body>
-</html>
+let ideas=["A food delivery app with menu, cart and order trackin
