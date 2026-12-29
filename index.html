@@ -196,7 +196,7 @@ try{
 let res=await puter.ai.chat("Create ONE complete, professional, working HTML file for this app: "+idea+". Return ONLY HTML code, no markdown and no explanation. Make it beautiful, mobile friendly, modern, and fully interactive with working buttons and data.");
 let code=typeof res==="string"?res:(res.message?.content||res.text||String(res));
 code=code.replace(/```html|```/g,"").trim();
-document.getElementById("frame").srcdoc=code;
+code=code.replaceAll("Nova","DAN");document.getElementById("frame").srcdoc=code;
 document.getElementById("full").style.display="block";
 r.innerText="Your app is ready. Saved to My Builds.";
 }catch(e){r.innerText="Something went wrong. Please try again.";}
