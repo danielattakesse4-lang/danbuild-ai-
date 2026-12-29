@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DANbuild AI</title>
+<script src="https://js.puter.com/v2/"></script>
+<style>
+body{margin:0;font-family:Arial;background:#0a0a0a;color:white;text-align:center}
+.logo{font-size:36px;font-weight:bold;margin-top:30px}.logo span{color:#00c853}
+textarea{width:90%;max-width:500px;height:90px;border-radius:15px;padding:15px;font-size:16px;border:2px solid #00c853;background:#111;color:white}
+button{background:#00c853;border:0;padding:15px 30px;border-radius:30px;font-size:18px;font-weight:bold;margin-top:15px}
+iframe{width:94%;max-width:420px;height:600px;border:0;border-radius:20px;background:white;margin:20px auto;display:none}
+</style>
+</head>
+<body>
+<div class="logo">DAN<span>build</span> AI</div>
+<p style="color:#aaa">Type any idea. AI will generate your app.</p>
+<textarea id="idea" placeholder="Example: a gym app with workout plans"></textarea><br>
+<button onclick="generate()">Generate with AI</button>
+<p id="status"></p>
+<iframe id="app"></iframe>
+<script>
+async function generate(){
+let idea=document.getElementById('idea').value;
+let status=document.getElementById('status');
+let frame=document.getElementById('app');
+if(!idea){alert('Type your idea first');return;}
+status.innerText='AI is building your app... wait 20-40 seconds';
+frame.style.display='none';
+try{
+let res=await puter.ai.chat('Create a complete single HTML file mobile app for: '+idea+'. Use nice CSS, green buttons, prices in dollars, working buttons with JavaScript alert. Return ONLY HTML code, no explanation, no markdown.');
+let code=res.message.content;
+code=code.replace('```html','').replace('```','');
+frame.srcdoc=code;
+frame.style.display='block';
+status.innerText='Done! Your AI app is ready.';
+}catch(e){
+status.innerText='Error: '+e.message;
+}
+}
+</script>
+</body>
+</html>
