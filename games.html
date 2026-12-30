@@ -105,7 +105,7 @@ function circ(px,py,r,c){x.fillStyle=c;x.beginPath();x.arc(px,py,r,0,7);x.fill()
 function base(){return{score:0,t:0,over:false,win:false,down(){},move(){},up(){},draw(){}}}
 function lose(g){g.over=true;g.win=false}
 function add(g,n){g.score+=n;$('score').textContent=g.score}
-</script>const E={
+const E={
 snake(th){let g=base();g.s=[{x:8,y:12},{x:7,y:12},{x:6,y:12}];g.d={x:1,y:0};g.nd=g.d;g.f={x:12,y:12};g.mt=0;g.sx=0;g.sy=0;
 g.down=(a,b)=>{g.sx=a;g.sy=b};g.move=(a,b)=>{let dx=a-g.sx,dy=b-g.sy;if(Math.hypot(dx,dy)>24){g.nd=Math.abs(dx)>Math.abs(dy)?{x:Math.sign(dx),y:0}:{x:0,y:Math.sign(dy)};g.sx=a;g.sy=b}};
 g.up=dt=>{g.mt+=dt;if(g.mt<.16/SP[diff])return;g.mt=0;if(g.nd.x!=-g.d.x||g.nd.y!=-g.d.y)g.d=g.nd;let h={x:g.s[0].x+g.d.x,y:g.s[0].y+g.d.y};
