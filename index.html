@@ -20,6 +20,7 @@ const app = initializeApp(firebaseConfig);
 window.db = getFirestore(app);
 window.fb = { collection, addDoc, onSnapshot,getDocs, query, orderBy, serverTimestamp };
 console.log("Firebase connected");
+  if(window.showBuilds)showBuilds();
 </script>
 <script src="https://js.puter.com/v2/"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
