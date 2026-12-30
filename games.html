@@ -230,4 +230,17 @@ x.fillStyle='#fff';x.font='bold 38px Arial';x.textAlign='center';x.fillText(G.wi
 x.fillStyle='#ffc400';x.font='bold 25px Arial';x.fillText('Score: '+G.score,180,292);
 x.fillStyle='#fff';x.font='bold 19px Arial';x.fillText('Tap to play again',180,340);return}
 requestAnimationFrame(loop)}
-</script></body></html>
+ </script><script>
+document.querySelector('.nav').remove();
+let back=document.createElement('a');
+back.href='index.html';back.textContent='‹ Back to DanBuild AI';
+back.style.cssText='display:inline-block;margin:14px 0 0;padding:11px 16px;border-radius:12px;background:linear-gradient(#ffe082,#ffb300);color:#2b1600;font-weight:900;text-decoration:none;box-shadow:0 6px 18px #ffb30066';
+document.querySelector('.wrap').prepend(back);
+let AC;function tone(f,d=.12,type='sine',v=.15){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();let o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function snd(n){if(n=='pop'){tone(650,.08,'sine');setTimeout(()=>tone(950,.1),60)}else if(n=='lose'){tone(300,.25,'sawtooth',.1);setTimeout(()=>tone(160,.35,'sawtooth',.1),180)}else if(n=='win'){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.18),i*120))}else tone(520,.07)}
+document.addEventListener('pointerdown',()=>snd('click'));
+let oldAdd=add;add=(g,n)=>{oldAdd(g,n);snd('pop')};
+let oldLose=lose;lose=g=>{if(!g.over)snd('lose');oldLose(g)};
+let oldStart=startGame;startGame=i=>{snd('win');oldStart(i)};
+setInterval(()=>{if(G&&G.over&&G.win&&!G.sounded){G.sounded=true;snd('win')}},300);
+</script></script></body></html>
