@@ -2124,3 +2124,20 @@ if(name=="Penalty Kick 3D"){beep(700);showPenalty()}
 else playBeforePenalty(name);
 };
 </script>
+<script>
+let lastKeeperSide=0;
+shootPenalty=function(){
+if(!penStarted||penState!="aim")return;
+penState="shooting";penT=0;beep(520);
+let side;
+do{
+side=[-1,-1,0,1,1][Math.floor(Math.random()*5)];
+}while(side==lastKeeperSide&&Math.random()<.75);
+lastKeeperSide=side;
+if(side<0)keeperTargetX=-(1.4+Math.random()*2.3);
+else if(side>0)keeperTargetX=1.4+Math.random()*2.3;
+else keeperTargetX=-.45+Math.random()*.9;
+keeperTargetY=.75+Math.random()*2.85;
+document.getElementById("penMessage").textContent="";
+};
+</script>
