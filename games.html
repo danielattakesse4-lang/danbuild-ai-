@@ -2141,3 +2141,205 @@ keeperTargetY=.75+Math.random()*2.85;
 document.getElementById("penMessage").textContent="";
 };
 </script>
+<style>
+#basketBox{padding:0;background:#000;z-index:99}
+#basketBox .box{max-width:none;width:100%;height:100%;margin:0;border-radius:0;padding:0;position:relative;overflow:hidden;background:#071a3d}
+#basketGame{position:absolute;inset:0}#basketGame canvas{width:100%!important;height:100%!important;display:block}
+.baskBtn{position:absolute;z-index:7;width:64px;height:64px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 30%,#ffb199,#e65c00);color:#fff;font-size:30px;font-weight:900;touch-action:none;box-shadow:0 7px 18px #000a}
+#baskUp{left:54px;bottom:164px}#baskLeft{left:12px;bottom:88px}
+#baskRight{left:96px;bottom:88px}#baskDown{left:54px;bottom:12px}
+#baskShoot{position:absolute;right:16px;bottom:26px;z-index:7;width:108px;height:108px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 30%,#7dff8a,#07962e);color:#fff;font-size:18px;font-weight:900;touch-action:none;box-shadow:0 7px 18px #000a}
+#basketStart{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:104px;background:rgba(70,25,0,.26);color:#fff;text-align:center}
+#basketStart h1{font-size:42px;font-style:italic;color:#ffb347;text-shadow:4px 4px #5c2400;margin:8px}
+#baskMessage{position:absolute;top:150px;left:0;right:0;z-index:6;text-align:center;font-size:42px;font-weight:900;color:#ffd400;text-shadow:4px 4px #000;pointer-events:none}
+</style>
+<div class="modal" id="basketBox"><div class="box" id="basketInner"></div></div>
+<script>
+let baskOn=false,baskStarted=false,baskScene,baskCamera,baskRenderer,baskBall,hoopGroup,baskTarget,playerArm;
+let baskAimX=0,baskAimY=3.65,baskMoveX=0,baskMoveY=0,baskState="aim",baskT=0;
+let baskShot=1,baskScore=0,baskStreak=0,hoopX=0,hoopSpeed=.012;
+function makeBasketball(){
+let g=new THREE.Group();
+S(g,.42,0,0,0,M(0xf97316,.62,0));
+let lineM=M(0x3b1d0d,.7,0);
+[0,Math.PI/2].forEach(r=>{
+let ring=new THREE.Mesh(new THREE.TorusGeometry(.425,.025,8,40),lineM);
+ring.rotation.y=r;g.add(ring);});
+let ring2=new THREE.Mesh(new THREE.TorusGeometry(.425,.025,8,40),lineM);
+ring2.rotation.x=Math.PI/2;g.add(ring2);
+return g;
+}
+function makePlayer(){
+let p=new THREE.Group(),skin=M(0x8d5524,.75,0),shirt=M(0xff3355,.65,0),shorts=M(0x145cff,.65,0);
+S(p,.34,0,2.25,0,skin);
+B(p,.72,.26,.38,0,2.58,0,M(0x111111,.85,0));
+B(p,.86,1.05,.48,0,1.52,0,shirt);
+B(p,.80,.58,.50,0,.82,0,shorts);
+[-1,1].forEach(side=>{
+B(p,.26,.95,.26,side*.62,1.62,-.18,skin,-.65,0,side*-.25);
+B(p,.32,.88,.32,side*.28,.30,0,skin);
+B(p,.40,.20,.68,side*.30,-.10,.10,M(0xffffff,.55,0));});
+playerArm=B(p,.24,1.05,.24,.58,1.85,-.42,skin,-1.15,0,-.2);
+return p;
+}
+function showBasket(){
+openBox("basketBox");baskOn=true;baskStarted=false;
+baskAimX=0;baskAimY=3.65;baskMoveX=0;baskMoveY=0;baskState="aim";baskT=0;
+baskShot=1;baskScore=0;baskStreak=0;hoopX=0;hoopSpeed=.012;
+basketInner.innerHTML=`
+<div id="basketGame"></div>
+<button class="flappyBack" onclick="closeBasket()">← Games</button>
+<div class="flappyCoins">🪙 <span id="baskCoinHud">${coins}</span></div>
+<div class="spaceHud"><div class="spaceScore" id="baskScoreHud">0/10</div>
+<div id="baskInfo" style="font-size:22px;font-weight:900;text-shadow:2px 2px #000">Shot 1 • Aim at the hoop</div></div>
+<div id="baskMessage"></div>
+<button class="baskBtn" id="baskUp">▲</button>
+<button class="baskBtn" id="baskLeft">‹</button>
+<button class="baskBtn" id="baskRight">›</button>
+<button class="baskBtn" id="baskDown">▼</button>
+<button id="baskShoot">🏀<br>SHOOT</button>
+<div id="basketStart">
+<div style="font-size:72px">🏀</div>
+<h1>BASKETBALL 3D</h1>
+<p style="font-size:19px;font-weight:bold">Aim the red target at the hoop.<br>Score baskets and build your streak.</p>
+<button class="bigPlay" onclick="beginBasket()">▶ PLAY</button>
+<p>Built by Daniel Atta Kesse</p>
+</div>`;
+baskScene=new THREE.Scene();baskScene.background=new THREE.Color(0x071a3d);
+baskScene.fog=new THREE.Fog(0x0b2a66,34,90);
+baskCamera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.1,150);
+baskCamera.position.set(0,4.8,14);baskCamera.lookAt(0,2.2,-8);
+baskRenderer=new THREE.WebGLRenderer({antialias:true});baskRenderer.setSize(innerWidth,innerHeight);
+baskRenderer.shadowMap.enabled=true;baskRenderer.shadowMap.type=THREE.PCFSoftShadowMap;
+baskRenderer.outputEncoding=THREE.sRGBEncoding;baskRenderer.toneMapping=THREE.ACESFilmicToneMapping;
+basketGame.appendChild(baskRenderer.domElement);
+baskScene.add(new THREE.HemisphereLight(0xcdefff,0x5c3416,.95));
+let sun=new THREE.DirectionalLight(0xffffff,1.35);sun.position.set(8,18,10);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);baskScene.add(sun);
+let courtTex=canvasTexture("#c98a4b",["#a96f35","#e0aa68","#8a5527"]);courtTex.repeat.set(8,12);
+let court=new THREE.Mesh(new THREE.PlaneGeometry(34,52),new THREE.MeshStandardMaterial({map:courtTex,roughness:.72}));
+court.rotation.x=-Math.PI/2;court.position.z=-8;court.receiveShadow=true;baskScene.add(court);
+let lineM=M(0xffffff,.55,0);
+B(baskScene,11,.05,.22,0,.04,-4,lineM);
+B(baskScene,.22,.05,13,-5.5,.04,-10.5,lineM);
+B(baskScene,.22,.05,13,5.5,.04,-10.5,lineM);
+let circle=new THREE.Mesh(new THREE.TorusGeometry(2.2,.07,8,48),lineM);
+circle.rotation.x=Math.PI/2;circle.position.set(0,.06,1.5);baskScene.add(circle);
+let arc=new THREE.Mesh(new THREE.TorusGeometry(6.4,.07,8,64,Math.PI),lineM);
+arc.rotation.x=Math.PI/2;arc.rotation.z=Math.PI;arc.position.set(0,.06,-8);baskScene.add(arc);
+for(let row=0;row<5;row++){
+B(baskScene,36,.78,1.4,0,3.4+row*.85,-23-row*1.4,M(row%2?0xff8a00:0xe65c00,.8,0));
+for(let i=0;i<36;i++)S(baskScene,.28,-16.5+i*.94,4.15+row*.85,-22.7-row*1.4,
+M([0xffcc99,0x8d5524,0xffb3ba,0xbae1ff,0xffffba][(i+row)%5],.75,0));}
+[-14,14].forEach(x=>{
+B(baskScene,.28,11,.28,x,5.5,-20,M(0x39424e,.4,.7));
+B(baskScene,2.8,1.4,.3,x,11.2,-20,M(0x222831,.5,.5));
+for(let i=0;i<6;i++)S(baskScene,.25,x-.9+(i%3)*.9,10.95+Math.floor(i/3)*.6,-19.8,
+new THREE.MeshBasicMaterial({color:0xfff6c9}));});
+hoopGroup=new THREE.Group();
+B(hoopGroup,.42,5.2,.42,0,2.6,-1.25,M(0x39424e,.4,.7));
+B(hoopGroup,.35,.35,1.5,0,4.85,-.65,M(0x39424e,.4,.7));
+B(hoopGroup,3.3,2.15,.18,0,4.55,0,M(0xffffff,.35,.15));
+B(hoopGroup,1.35,1.0,.22,0,4.25,.03,M(0xff3355,.45,0));
+B(hoopGroup,1.05,.72,.24,0,4.25,.05,M(0xffffff,.4,0));
+let rim=new THREE.Mesh(new THREE.TorusGeometry(.58,.07,12,40),M(0xff5a00,.35,.55));
+rim.rotation.x=Math.PI/2;rim.position.set(0,3.65,.72);rim.castShadow=true;hoopGroup.add(rim);
+let netTex=canvasTexture("#ffffff",["#d7e6ff","#8fb8ff"]);netTex.repeat.set(12,5);
+let net=new THREE.Mesh(new THREE.CylinderGeometry(.56,.36,.95,18,4,true),
+new THREE.MeshStandardMaterial({map:netTex,transparent:true,opacity:.62,side:THREE.DoubleSide}));
+net.position.set(0,3.12,.72);hoopGroup.add(net);
+hoopGroup.position.set(0,0,-9);baskScene.add(hoopGroup);
+let player=makePlayer();player.position.set(-1.15,-.15,5.2);player.rotation.y=.12;baskScene.add(player);
+baskBall=makeBasketball();baskBall.position.set(0,1.75,4.6);baskScene.add(baskBall);
+baskTarget=new THREE.Group();
+let ring=new THREE.Mesh(new THREE.TorusGeometry(.48,.05,10,40),new THREE.MeshBasicMaterial({color:0xff3355}));
+baskTarget.add(ring);
+B(baskTarget,1.3,.07,.07,0,0,0,new THREE.MeshBasicMaterial({color:0xff3355}));
+B(baskTarget,.07,1.3,.07,0,0,0,new THREE.MeshBasicMaterial({color:0xff3355}));
+baskTarget.position.set(baskAimX,baskAimY,-8.15);baskScene.add(baskTarget);
+function holdBask(id,x,y){let b=document.getElementById(id);
+b.addEventListener("pointerdown",e=>{e.preventDefault();baskMoveX=x;baskMoveY=y});
+b.addEventListener("pointerup",()=>{baskMoveX=0;baskMoveY=0});
+b.addEventListener("pointerleave",()=>{baskMoveX=0;baskMoveY=0})}
+holdBask("baskLeft",-1,0);holdBask("baskRight",1,0);
+holdBask("baskUp",0,1);holdBask("baskDown",0,-1);
+document.getElementById("baskShoot").addEventListener("pointerdown",e=>{e.preventDefault();shootBasket()});
+basketGame.addEventListener("pointermove",e=>{
+if(!baskStarted||baskState!="aim")return;
+baskAimX=Math.max(-3.6,Math.min(3.6,(e.clientX/innerWidth-.5)*8));
+baskAimY=Math.max(2.2,Math.min(5.4,(1-e.clientY/innerHeight)*6.4));});
+animateBasket();
+}
+function beginBasket(){document.getElementById("basketStart").style.display="none";baskStarted=true;beep(700)}
+function closeBasket(){baskOn=false;baskStarted=false;closeBox("basketBox")}
+function shootBasket(){
+if(!baskStarted||baskState!="aim")return;
+baskState="shooting";baskT=0;beep(560);
+document.getElementById("baskMessage").textContent="";
+}
+function finishBasket(){
+let dist=Math.hypot(baskAimX-hoopX,baskAimY-3.65);
+let scored=dist<.48;
+let msg=document.getElementById("baskMessage");
+if(scored){
+baskScore++;baskStreak++;
+let earned=50+baskStreak*10;coins+=earned;
+msg.textContent=baskStreak>=3?"🔥 ON FIRE!":"🏀 SCORE!";
+beep(1100);
+}else{
+baskStreak=0;msg.textContent=dist<.95?"😮 SO CLOSE!":"❌ MISSED!";beep(190);}
+baskScoreHud.textContent=baskScore+"/10";
+baskCoinHud.textContent=coins;saveCars();
+baskState="result";
+setTimeout(()=>{
+if(baskShot>=10){
+baskStarted=false;
+let bonus=baskScore==10?400:baskScore>=7?220:baskScore>=4?120:50;
+coins+=bonus;saveCars();
+alert("🏆 Full Time!\nBaskets: "+baskScore+"/10\nBonus: 🪙 "+bonus+"\nCoins: "+coins);
+showBasket();return;}
+baskShot++;baskState="aim";baskT=0;
+baskBall.position.set(0,1.75,4.6);
+msg.textContent="";
+document.getElementById("baskInfo").textContent=
+"Shot "+baskShot+(baskScore>=3?" • Hoop is moving":" • Aim at the hoop");
+},1450);
+}
+function animateBasket(){
+if(!baskOn)return;requestAnimationFrame(animateBasket);
+if(baskStarted&&baskScore>=3&&baskState=="aim"){
+hoopX+=hoopSpeed;
+if(hoopX>2.2||hoopX<-2.2)hoopSpeed*=-1;
+}
+hoopGroup.position.x=hoopX;
+if(baskStarted&&baskState=="aim"){
+baskAimX=Math.max(-3.6,Math.min(3.6,baskAimX+baskMoveX*.09));
+baskAimY=Math.max(2.2,Math.min(5.4,baskAimY+baskMoveY*.075));
+baskBall.position.y=1.75+Math.sin(Date.now()*.006)*.07;
+baskBall.rotation.y+=.025;
+}
+if(baskState=="shooting"){
+baskT+=.026;
+let t=Math.min(1,baskT);
+baskBall.position.x=baskAimX*t;
+baskBall.position.y=1.75+(baskAimY-1.75)*t+Math.sin(t*Math.PI)*2.15;
+baskBall.position.z=4.6+(-8.28-4.6)*t;
+baskBall.rotation.x-=.28;
+if(t>=1){
+let dist=Math.hypot(baskAimX-hoopX,baskAimY-3.65);
+if(dist<.48){baskBall.position.y-=.75;baskBall.position.z=-8.28}
+finishBasket();}
+}
+baskTarget.position.set(baskAimX,baskAimY,-8.15);
+baskTarget.visible=baskStarted&&baskState=="aim";
+baskTarget.rotation.z+=.03;
+baskCamera.position.x=baskAimX*.14;
+baskCamera.lookAt(baskAimX*.2,2.2,-8);
+baskRenderer.render(baskScene,baskCamera);
+}
+let playBeforeBasket=playGame;
+playGame=function(name){
+if(name=="Basketball 3D"){beep(700);showBasket()}
+else playBeforeBasket(name);
+};
+                                                </script>
