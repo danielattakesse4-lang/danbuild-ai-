@@ -563,4 +563,144 @@ if(name=="Flappy Bird 3D"){beep(650);showFlappy()}
 else playBeforeFlappy(name);
 };
 </script>
-                  
+  <style>
+.fwdBtn{position:absolute;bottom:26px;z-index:7;width:82px;height:82px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 30%,#4db8ff,#123f66);color:#fff;font-size:38px;font-weight:900;touch-action:none;box-shadow:0 7px 18px #0008}
+#fwdLeft{left:16px}#fwdRight{left:112px}
+#fwdFlap{position:absolute;right:16px;bottom:26px;z-index:7;width:96px;height:96px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 30%,#7dff8a,#07962e);color:#fff;font-size:15px;font-weight:900;touch-action:none;box-shadow:0 7px 18px #0008}
+#fwdStart{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:104px;background:rgba(20,0,70,.22);color:#fff;text-align:center}
+#fwdStart h1{font-size:42px;font-style:italic;color:#ffd400;text-shadow:4px 4px #003;margin:8px}
+</style>
+<script>
+let fwdOn=false,fwdStarted=false,birdX=0,birdZ=0,fwdVel=0,fwdSteer=0,fwdScore=0;
+let fwdScene,fwdCamera,fwdRenderer,fwdGates=[],fwdWorld=[],fwdCoins=[],fwdGround,fwdRoad;
+setInterval(()=>{if(fwdOn&&typeof bird!=="undefined"&&bird)bird.rotation.y=0},30);
+function makeGate(z){
+let g=new THREE.Group(),green=M(0x18b84b,.45,.05),dark=M(0x0d7a35,.5,0);
+let gapX=[-2.2,0,2.2][Math.floor(Math.random()*3)],gapY=2.1+Math.random()*2.2;
+function pipe(x,y,w,h){
+let p=new THREE.Mesh(new THREE.CylinderGeometry(w,w,h,24),green);
+p.position.set(x,y,0);p.castShadow=true;g.add(p);
+let cap=new THREE.Mesh(new THREE.CylinderGeometry(w+.16,w+.16,.5,24),dark);
+cap.position.set(x,y+(y>gapY?-h/2:h/2),0);g.add(cap);}
+pipe(gapX-2.15,3.4,.62,8.5);pipe(gapX+2.15,3.4,.62,8.5);
+let top=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,4.9,24),green);
+top.rotation.z=Math.PI/2;top.position.set(gapX,gapY+1.75,0);top.castShadow=true;g.add(top);
+let bottom=top.clone();bottom.position.y=gapY-1.75;g.add(bottom);
+g.position.z=z;g.userData={gapX:gapX,gapY:gapY,passed:false};
+fwdScene.add(g);fwdGates.push(g);
+let coin=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.09,28),
+new THREE.MeshStandardMaterial({color:0xffc400,roughness:.18,metalness:.85,emissive:0x664400}));
+coin.position.set(gapX,gapY,z);fwdScene.add(coin);fwdCoins.push(coin);
+}
+showFlappy=function(){
+openBox("flappyBox");fwdOn=true;fwdStarted=false;
+birdX=0;birdY=3;birdZ=0;fwdVel=0;fwdSteer=0;fwdScore=0;
+fwdGates=[];fwdWorld=[];fwdCoins=[];
+flappyInner.innerHTML=`
+<div id="flappyGame"></div>
+<button class="flappyBack" onclick="closeFlappy()">← Games</button>
+<div class="flappyCoins">🪙 <span id="fCoinHud">${coins}</span></div>
+<div class="flappyHud"><div class="flappyScore" id="fScore">0</div></div>
+<button class="fwdBtn" id="fwdLeft">‹</button>
+<button class="fwdBtn" id="fwdRight">›</button>
+<button id="fwdFlap">👆<br>FLAP</button>
+<div id="fwdStart">
+<div style="font-size:70px">🐦</div>
+<h1>FLAPPY BIRD 3D</h1>
+<p style="font-size:19px;font-weight:bold">You truly fly forward now.<br>Steer ‹ › and tap FLAP to go through the gates.</p>
+<button class="bigPlay" onclick="beginForward()">▶ PLAY</button>
+<p>Built by Daniel Atta Kesse</p>
+</div>`;
+fwdScene=new THREE.Scene();fwdScene.background=new THREE.Color(0x7ec8ff);
+fwdScene.fog=new THREE.Fog(0x9fd8ff,30,95);
+fwdCamera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,180);
+fwdRenderer=new THREE.WebGLRenderer({antialias:true});fwdRenderer.setSize(innerWidth,innerHeight);
+fwdRenderer.shadowMap.enabled=true;fwdRenderer.shadowMap.type=THREE.PCFSoftShadowMap;
+fwdRenderer.outputEncoding=THREE.sRGBEncoding;fwdRenderer.toneMapping=THREE.ACESFilmicToneMapping;
+flappyGame.appendChild(fwdRenderer.domElement);
+fwdScene.add(new THREE.HemisphereLight(0xcdefff,0x2e7d32,.9));
+let sun=new THREE.DirectionalLight(0xffffff,1.25);sun.position.set(8,16,6);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);fwdScene.add(sun);fwdWorld.push(sun);
+let gTex=canvasTexture("#35b558",["#178a3c","#65d977","#a4e86e"]);gTex.repeat.set(20,40);
+fwdGround=new THREE.Mesh(new THREE.PlaneGeometry(110,180),new THREE.MeshStandardMaterial({map:gTex,roughness:1}));
+fwdGround.rotation.x=-Math.PI/2;fwdGround.position.y=-.4;fwdGround.receiveShadow=true;fwdScene.add(fwdGround);
+let rTex=canvasTexture("#d9b878",["#b98d4f","#f2d38a","#ffffff"]);rTex.repeat.set(2,40);
+fwdRoad=new THREE.Mesh(new THREE.PlaneGeometry(9,180),new THREE.MeshStandardMaterial({map:rTex,roughness:1}));
+fwdRoad.rotation.x=-Math.PI/2;fwdRoad.position.y=-.36;fwdRoad.receiveShadow=true;fwdScene.add(fwdRoad);
+let oldScene=scene;scene=fwdScene;
+for(let i=0;i<26;i++){
+let z=-i*7,before=scenery.length;
+makeTree(-7-Math.random()*4,z,i%2==0);fwdWorld.push(scenery[before]);scenery.splice(before,1);
+before=scenery.length;
+makeTree(7+Math.random()*4,z-3.5,i%2==1);fwdWorld.push(scenery[before]);scenery.splice(before,1);
+if(i%4==0){before=scenery.length;makeHouse(-13,z-2,[0xffe0b2,0xffcdd2,0xc8e6c9][i%3],false);fwdWorld.push(scenery[before]);scenery.splice(before,1)}
+if(i%4==2){before=scenery.length;makeHouse(13,z-5,[0xbbdefb,0xfff9c4,0xd1c4e9][i%3],true);fwdWorld.push(scenery[before]);scenery.splice(before,1)}
+if(i%5==1){before=scenery.length;makeAnimal(-6.2,z-1,"cow");fwdWorld.push(scenery[before]);scenery.splice(before,1)}
+if(i%5==3){before=scenery.length;makeAnimal(6.4,z-4,"sheep");fwdWorld.push(scenery[before]);scenery.splice(before,1)}
+}
+scene=oldScene;
+for(let i=0;i<10;i++){
+let cloud=new THREE.Group();[-1,0,1].forEach(x=>S(cloud,.85,x,0,0,new THREE.MeshBasicMaterial({color:0xffffff}),1.3,.6,.8));
+cloud.position.set(-16+Math.random()*32,9+Math.random()*3,-i*18);fwdScene.add(cloud);fwdWorld.push(cloud);}[[-28,-105,17],[26,-112,20],[0,-128,25]].forEach(m=>{
+let mountain=new THREE.Mesh(new THREE.ConeGeometry(m[2],m[2]*.78,8),M(0x66798a,.95,0));
+mountain.position.set(m[0],m[2]*.32,m[1]);fwdScene.add(mountain);fwdWorld.push(mountain);
+let snow=new THREE.Mesh(new THREE.ConeGeometry(m[2]*.34,m[2]*.3,8),M(0xffffff,.85,0));
+snow.position.set(m[0],m[2]*.66,m[1]);fwdScene.add(snow);fwdWorld.push(snow);});
+bird=makeBird();bird.rotation.y=0;bird.position.set(0,birdY,0);fwdScene.add(bird);
+for(let i=0;i<7;i++)makeGate(-24-i*17);
+function holdF(id,val){let b=document.getElementById(id);
+b.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();fwdSteer=val});
+b.addEventListener("pointerup",()=>fwdSteer=0);b.addEventListener("pointerleave",()=>fwdSteer=0)}
+holdF("fwdLeft",-1);holdF("fwdRight",1);
+document.getElementById("fwdFlap").addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();fwdFlap()});
+flappyGame.addEventListener("pointerdown",()=>{if(fwdStarted)fwdFlap()});
+animateForward();
+};
+function beginForward(){document.getElementById("fwdStart").style.display="none";fwdStarted=true;fwdFlap()}
+function fwdFlap(){if(!fwdStarted)return;fwdVel=.19;beep(720)}
+closeFlappy=function(){fwdOn=false;fwdStarted=false;flappyOn=false;closeBox("flappyBox")};
+function fwdGameOver(){
+fwdStarted=false;beep(130);
+let best=+localStorage.getItem("pzFlappyBest")||0;
+if(fwdScore>best){best=fwdScore;localStorage.setItem("pzFlappyBest",best)}
+alert("🐦 Game Over!\nScore: "+fwdScore+"\nBest: "+best+"\nCoins: "+coins);
+showFlappy();
+}
+function animateForward(){
+if(!fwdOn)return;requestAnimationFrame(animateForward);
+wingTime+=fwdStarted?.5:.18;
+wingL.rotation.z=Math.sin(wingTime)*.9;
+wingR.rotation.z=-Math.sin(wingTime)*.9;
+if(fwdStarted){
+birdZ-=.22;fwdVel-=.0105;birdY+=fwdVel;
+birdX=Math.max(-4.2,Math.min(4.2,birdX+fwdSteer*.13));
+if(birdY<.35||birdY>8){fwdGameOver();return}
+fwdGates.forEach(g=>{
+if(!g.userData.passed&&birdZ<g.position.z){
+g.userData.passed=true;
+if(Math.abs(birdX-g.userData.gapX)>1.25||Math.abs(birdY-g.userData.gapY)>1.25){fwdGameOver();return}
+fwdScore++;coins+=10;fScore.textContent=fwdScore;fCoinHud.textContent=coins;saveCars();beep(900);}
+if(g.position.z>birdZ+14){
+let far=Math.min(...fwdGates.map(x=>x.position.z));
+g.position.z=far-17;g.userData.passed=false;
+g.userData.gapX=[-2.2,0,2.2][Math.floor(Math.random()*3)];
+g.userData.gapY=2.1+Math.random()*2.2;
+}});
+fwdCoins.forEach(c=>{c.rotation.y+=.08;
+if(Math.abs(c.position.z-birdZ)<1&&Math.abs(c.position.x-birdX)<.9&&Math.abs(c.position.y-birdY)<.9){
+coins+=25;fwdScore+=2;fScore.textContent=fwdScore;fCoinHud.textContent=coins;saveCars();beep(1100);c.position.z-=119;}
+if(c.position.z>birdZ+14)c.position.z-=119;});
+fwdWorld.forEach(o=>{if(o.position&&o.position.z>birdZ+16)o.position.z-=182});
+}else{
+birdY=3+Math.sin(wingTime*.45)*.18;
+}
+bird.position.set(birdX,birdY,birdZ);
+bird.rotation.y=0;
+bird.rotation.x=Math.max(-.45,Math.min(.55,-fwdVel*2.4));
+bird.rotation.z=-fwdSteer*.35;
+fwdGround.position.z=birdZ-70;fwdRoad.position.z=birdZ-70;
+fwdCamera.position.set(birdX*.55,birdY+2.1,birdZ+9);
+fwdCamera.lookAt(birdX*.8,birdY+.2,birdZ-10);
+fwdRenderer.render(fwdScene,fwdCamera);
+}
+</script>                
