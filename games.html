@@ -1423,3 +1423,87 @@ pgCamera.lookAt(pgPlayerX*.35,.6,-2);
 pgRenderer.render(pgScene,pgCamera);
 };
   </script>
+<style>
+#memoryBox{padding:0;background:radial-gradient(circle at 50% 0,#7b2cff,#16003d 72%);z-index:99}
+#memoryBox .box{max-width:620px;width:100%;min-height:100%;margin:0 auto;border-radius:0;background:transparent;color:#fff;text-align:center;padding:76px 16px 24px;box-shadow:none}
+.memoryTitle{font-size:42px;font-style:italic;color:#ffd400;text-shadow:4px 4px #30006b;margin:6px}
+.memoryInfo{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;font-weight:900;margin:12px 0}
+.memoryInfo span{background:rgba(0,20,70,.72);border:2px solid #fff5;border-radius:999px;padding:9px 13px}
+.diffBtn{border:2px solid #fff;border-radius:999px;background:#fff;color:#3b007a;font-weight:900;padding:11px 16px;margin:4px}
+.diffBtn.active{background:#ffd400}
+#memoryGrid{display:grid;gap:10px;margin:18px auto;max-width:520px}
+.memCard{aspect-ratio:.82;perspective:700px;border:0;background:transparent;padding:0}
+.memInner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .48s}
+.memCard.flipped .memInner,.memCard.matched .memInner{transform:rotateY(180deg)}
+.memFace{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:18px;backface-visibility:hidden;font-size:44px;font-weight:900;box-shadow:0 7px 16px #0008;border:3px solid #fff}
+.memFront{background:linear-gradient(135deg,#ff8a00,#ff2e63);color:#fff}
+.memBack{background:linear-gradient(180deg,#fff,#dfe8ff);transform:rotateY(180deg)}
+.memCard.matched .memBack{background:linear-gradient(180deg,#b6ff9e,#35d65f);border-color:#d8ffb0}
+</style>
+<div class="modal" id="memoryBox"><div class="box" id="memoryInner"></div></div>
+<script>
+let memFirst=null,memLock=false,memMoves=0,memPairs=0,memTotalPairs=6,memSeconds=0,memTimer=null,memCols=4;
+const memSymbols=["🦁","🐼","🚀","🏎️","🍎","⚽","🎹","🐦","🍓","🚁","🐸","🎈","🍌","🦖","⛏️","🏀"];
+function showMemory(cols=4,pairs=6){
+openBox("memoryBox");memCols=cols;memTotalPairs=pairs;
+memFirst=null;memLock=false;memMoves=0;memPairs=0;memSeconds=0;
+clearInterval(memTimer);
+let chosen=memSymbols.slice(0,pairs);
+let cards=[...chosen,...chosen].sort(()=>Math.random()-.5);
+memoryInner.innerHTML=`
+<button class="flappyBack" onclick="closeMemory()">← Games</button>
+<div class="flappyCoins">🪙 <span id="memCoinHud">${coins}</span></div>
+<div style="font-size:64px">🧩</div>
+<h1 class="memoryTitle">MEMORY MATCH</h1>
+<p style="font-weight:bold">Find all the matching pairs.</p>
+<div>
+<button class="diffBtn ${pairs==6?"active":""}" onclick="showMemory(4,6)">😊 Easy</button>
+<button class="diffBtn ${pairs==8?"active":""}" onclick="showMemory(4,8)">🔥 Medium</button>
+<button class="diffBtn ${pairs==10?"active":""}" onclick="showMemory(5,10)">👑 Hard</button>
+</div>
+<div class="memoryInfo">
+<span>⏱️ <b id="memTime">0</b>s</span>
+<span>👆 Moves: <b id="memMovesHud">0</b></span>
+<span>✅ Pairs: <b id="memPairsHud">0/${pairs}</b></span>
+</div>
+<div id="memoryGrid" style="grid-template-columns:repeat(${cols},1fr)">
+${cards.map((symbol,i)=>`
+<button class="memCard" data-symbol="${symbol}" onclick="flipMemory(this)">
+<div class="memInner">
+<div class="memFace memFront">?</div>
+<div class="memFace memBack">${symbol}</div>
+</div></button>`).join("")}
+</div>
+<button class="bigPlay" onclick="showMemory(${cols},${pairs})">↻ NEW GAME</button>
+<p>Built by Daniel Atta Kesse</p>`;
+memTimer=setInterval(()=>{
+if(document.getElementById("memoryBox").style.display=="block"){
+memSeconds++;let t=document.getElementById("memTime");if(t)t.textContent=memSeconds;}
+},1000);
+}
+function closeMemory(){clearInterval(memTimer);closeBox("memoryBox")}
+function flipMemory(card){
+if(memLock||card.classList.contains("flipped")||card.classList.contains("matched"))return;
+card.classList.add("flipped");beep(650);
+if(!memFirst){memFirst=card;return}
+memMoves++;memMovesHud.textContent=memMoves;
+if(memFirst.dataset.symbol==card.dataset.symbol){
+memFirst.classList.add("matched");card.classList.add("matched");
+memFirst=null;memPairs++;coins+=20;
+memPairsHud.textContent=memPairs+"/"+memTotalPairs;
+memCoinHud.textContent=coins;saveCars();beep(950);
+if(memPairs==memTotalPairs){
+clearInterval(memTimer);
+let bonus=Math.max(50,300-memSeconds*2-memMoves*3)+memTotalPairs*20;
+coins+=bonus;memCoinHud.textContent=coins;saveCars();beep(1200);
+setTimeout(()=>alert("🏆 You win!\nTime: "+memSeconds+" seconds\nMoves: "+memMoves+"\nBonus: 🪙 "+bonus+"\nCoins: "+coins),450);}
+}else{
+memLock=true;let first=memFirst;memFirst=null;
+setTimeout(()=>{first.classList.remove("flipped");card.classList.remove("flipped");memLock=false;beep(300)},750);}
+}
+let playBeforeMemory=playGame;
+playGame=function(name){
+if(name=="Memory Match"){beep(650);showMemory()}
+else playBeforeMemory(name);
+};
+</script>
