@@ -142,3 +142,252 @@ else alert(name+" is next. We are building the real 3D games one by one.");
 }
 draw();
 </script></body></html>
+<style>
+#racerBox{padding:0;background:#000;z-index:99}
+#racerBox .box{max-width:none;width:100%;height:100%;margin:0;border-radius:0;padding:0;position:relative;overflow:hidden;background:#87ceeb}
+#racerGame{position:absolute;inset:0}#racerGame canvas{width:100%!important;height:100%!important;display:block}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;z-index:5;pointer-events:none;color:#fff}
+.badge{background:linear-gradient(180deg,rgba(0,45,95,.95),rgba(0,20,55,.95));border:2px solid rgba(255,255,255,.35);border-radius:15px;padding:8px 11px;font-weight:bold;box-shadow:0 4px 14px #0008}
+.logo{font-size:29px;font-weight:900;font-style:italic;color:#ffd400;text-shadow:3px 3px #003,-1px -1px #003;text-align:center;line-height:.9}
+.logo span{color:#fff}
+.ctrl{position:absolute;z-index:6;border:3px solid #fff;color:#fff;font-weight:bold;border-radius:50%;width:80px;height:80px;font-size:36px;touch-action:none;box-shadow:0 6px 16px #0009}
+.ctrl:active{transform:scale(.94)}
+#leftBtn{left:16px;bottom:22px;background:radial-gradient(circle at 35% 30%,#4db8ff,#123f66)}
+#rightBtn{left:110px;bottom:22px;background:radial-gradient(circle at 35% 30%,#4db8ff,#123f66)}
+#gasBtn{right:16px;bottom:116px;background:radial-gradient(circle at 35% 30%,#7dff8a,#07962e);font-size:11px}
+#brakeBtn{right:16px;bottom:22px;background:radial-gradient(circle at 35% 30%,#ff8a7a,#c40000);font-size:13px}
+#garage{position:absolute;inset:0;background:radial-gradient(circle at 50% 0,#7b2cff,#18003d 70%);z-index:10;padding:16px;overflow:auto;text-align:center;color:#fff}
+.carGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.carCard{background:linear-gradient(180deg,#fff,#dfe8ff);color:#111;border-radius:18px;padding:12px;box-shadow:0 6px 16px #0008}
+.carPic{font-size:58px;border-radius:14px;padding:12px;text-shadow:0 8px 8px #0006}
+.smallBtn{position:absolute;top:102px;z-index:7;background:rgba(0,35,80,.94);color:#fff;border:2px solid #fff5;border-radius:12px;padding:9px;font-weight:bold}
+</style>
+<div class="modal" id="racerBox"><div class="box" id="racerInner"></div></div>
+<script>
+let coins=+localStorage.getItem("pzCoins")||0;
+let owned=JSON.parse(localStorage.getItem("pzCars")||"[0]");
+let selectedCar=+localStorage.getItem("pzSelected")||0;
+let scene,camera,renderer,car,enemies=[],lines=[],scenery=[],pickups=[];
+let racerOn=false,racerScore=0,racerSpeed=.34,gasOn=false,brakeOn=false,steer=0;
+const carShop=[
+{name:"Red Racer",emoji:"🏎️",color:0xe60012,price:0,type:"sport",speed:92},
+{name:"Blue Sedan",emoji:"🚙",color:0x145cff,price:300,type:"sedan",speed:78},
+{name:"Yellow Taxi",emoji:"🚕",color:0xffc400,price:600,type:"taxi",speed:80},
+{name:"Green SUV",emoji:"🚙",color:0x0b9444,price:1000,type:"suv",speed:82},
+{name:"Purple Sports",emoji:"🏎️",color:0x7b1cff,price:1800,type:"sport",speed:96},
+{name:"Gold Supercar",emoji:"🏎️",color:0xff9d00,price:3000,type:"sport",speed:100},
+{name:"White Police",emoji:"🚓",color:0xf5f7fa,price:2200,type:"police",speed:94},
+{name:"Black Truck",emoji:"🛻",color:0x17191d,price:1500,type:"truck",speed:84}];
+function saveCars(){localStorage.setItem("pzCoins",coins);localStorage.setItem("pzCars",JSON.stringify(owned));localStorage.setItem("pzSelected",selectedCar)}
+function M(color,rough=.55,metal=.05){return new THREE.MeshStandardMaterial({color:color,roughness:rough,metalness:metal})}
+function B(parent,w,h,d,x,y,z,mat,rx=0,ry=0,rz=0){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function S(parent,r,x,y,z,mat,sx=1,sy=1,sz=1){let m=new THREE.Mesh(new THREE.SphereGeometry(r,18,14),mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;parent.add(m);return m}
+function makeWheel(x,z){
+let w=new THREE.Group();
+let tire=new THREE.Mesh(new THREE.CylinderGeometry(.30,.30,.24,28),M(0x111111,.9,0));tire.rotation.z=Math.PI/2;tire.castShadow=true;w.add(tire);
+let rim=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.26,24),M(0xd9dee6,.25,.85));rim.rotation.z=Math.PI/2;w.add(rim);
+for(let i=0;i<5;i++){let spoke=B(w,.27,.055,.055,0,0,0,M(0x596273,.3,.8));spoke.rotation.x=i*Math.PI*2/5}
+w.position.set(x,.30,z);return w;
+}
+function makeCar(item){
+let c=new THREE.Group(),paint=M(item.color,.22,.55),dark=M(0x111820,.35,.3),glass=new THREE.MeshStandardMaterial({color:0x79c7e8,roughness:.08,metalness:.65,transparent:true,opacity:.88});
+B(c,1.32,.38,2.45,0,.43,0,paint);
+B(c,1.22,.28,.72,0,.38,-1.32,paint,-.10);
+B(c,1.28,.18,.48,0,.30,1.28,dark);
+B(c,1.02,.42,1.12,0,.82,.08,glass);
+B(c,1.08,.09,1.18,0,1.06,.08,paint);
+B(c,.08,.42,.08,-.52,.82,-.42,paint);B(c,.08,.42,.08,.52,.82,-.42,paint);
+B(c,.08,.42,.08,-.52,.82,.58,paint);B(c,.08,.42,.08,.52,.82,.58,paint);
+B(c,.92,.20,.06,0,.42,-1.70,dark);
+[-.42,.42].forEach(x=>{
+B(c,.34,.15,.06,x,.50,-1.70,new THREE.MeshBasicMaterial({color:0xfff2a8}));
+B(c,.36,.14,.06,x,.52,1.54,new THREE.MeshBasicMaterial({color:0xff1725}));
+B(c,.24,.12,.30,x*1.65,.78,-.38,paint);
+let exhaust=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.22,14),M(0xb8c0cc,.2,.9));exhaust.rotation.x=Math.PI/2;exhaust.position.set(x,.24,1.58);c.add(exhaust);});
+B(c,1.34,.07,.36,0,.88,1.28,paint);
+B(c,.08,.28,.08,-.48,.72,1.28,dark);B(c,.08,.28,.08,.48,.72,1.28,dark);
+B(c,.58,.28,.04,0,.38,1.55,M(0xffffff,.4,0));
+[[-.64,-.82],[.64,-.82],[-.64,.84],[.64,.84]].forEach(p=>c.add(makeWheel(p[0],p[1])));
+if(item.type=="suv"||item.type=="truck")c.scale.set(1.14,1.32,1.10);
+if(item.type=="sport")c.scale.set(1.10,.84,1.13);
+if(item.type=="taxi"||item.type=="police"){
+B(c,.58,.22,.34,0,1.22,.08,new THREE.MeshBasicMaterial({color:item.type=="taxi"?0xffffff:0x174cff}));
+if(item.type=="police"){B(c,.22,.12,.36,-.18,1.24,.08,new THREE.MeshBasicMaterial({color:0xff2222}));B(c,.22,.12,.36,.18,1.24,.08,new THREE.MeshBasicMaterial({color:0x2266ff}))}}
+return c;
+}
+function canvasTexture(base,spots){
+let cv=document.createElement("canvas");cv.width=cv.height=256;let x=cv.getContext("2d");
+x.fillStyle=base;x.fillRect(0,0,256,256);
+for(let i=0;i<2600;i++){x.fillStyle=spots[i%spots.length];x.globalAlpha=.18+Math.random()*.35;x.fillRect(Math.random()*256,Math.random()*256,2,2)}
+let t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;
+}
+function makeTree(x,z,pine=true){
+let t=new THREE.Group(),trunk=M(0x6b3f1d,.9,0);
+let stem=new THREE.Mesh(new THREE.CylinderGeometry(.13,.22,1.25,10),trunk);stem.position.y=.62;stem.castShadow=true;t.add(stem);
+if(pine){[0,1,2].forEach(i=>{let cone=new THREE.Mesh(new THREE.ConeGeometry(1.05-i*.22,1.45,12),M(i?0x159947:0x0d7a35,.85,0));cone.position.y=1.55+i*.72;cone.castShadow=true;t.add(cone)})}
+else{[[-.45,1.8,0],[.45,1.85,.1],[0,2.35,-.1],[0,1.75,.45]].forEach(p=>S(t,.72,p[0],p[1],p[2],M(0x1da34a,.9,0)))}
+t.position.set(x,0,z);t.scale.setScalar(.9+Math.random()*.45);scene.add(t);scenery.push(t);
+}
+function makeHouse(x,z,color,flip){
+let h=new THREE.Group(),wall=M(color,.8,0),roofM=M(0xa83226,.75,0);
+B(h,2.7,1.9,2.3,0,.95,0,wall);
+let roof=new THREE.Mesh(new THREE.ConeGeometry(2.25,1.2,4),roofM);roof.position.y=2.5;roof.rotation.y=Math.PI/4;roof.scale.z=.82;roof.castShadow=true;h.add(roof);
+B(h,.55,1.1,.08,0,.55,1.19,M(0x5a3517,.8,0));
+[-.82,.82].forEach(wx=>{B(h,.62,.62,.07,wx,1.25,1.19,M(0xffffff,.5,0));B(h,.5,.5,.09,wx,1.25,1.20,new THREE.MeshBasicMaterial({color:0xbfeaff}))});
+B(h,.38,.85,.38,.82,2.55,-.45,M(0x9b5a4a,.9,0));
+B(h,3.1,.10,2.8,0,.05,.25,M(0xb9b3a4,.95,0));
+h.position.set(x,0,z);h.rotation.y=flip?-.18:.18;scene.add(h);scenery.push(h);
+}
+function makeAnimal(x,z,kind){
+let a=new THREE.Group();
+if(kind=="sheep"){
+S(a,.62,0,.72,0,M(0xffffff,1,0),1,.85,1.25);S(a,.34,0,.82,-.78,M(0x333333,.9,0));
+[-.28,.28].forEach(lx=>[-.38,.38].forEach(lz=>B(a,.11,.62,.11,lx,.3,lz,M(0x333333,.9,0))));
+}else{
+let bodyM=M(kind=="cow"?0xffffff:0x8a5527,.9,0);B(a,.82,.62,1.18,0,.72,0,bodyM);
+B(a,.48,.5,.5,0,.92,-.82,bodyM);B(a,.34,.24,.12,0,.76,-1.1,M(0xe8a0a8,.8,0));
+[-.24,.24].forEach(ex=>B(a,.24,.1,.08,ex,1.18,-.82,bodyM));
+if(kind=="cow"){S(a,.28,-.38,.82,-.2,M(0x222222,.9,0),.25,.8,1);S(a,.24,.38,.68,.3,M(0x222222,.9,0),.25,.8,1)}
+[-.28,.28].forEach(lx=>[-.4,.4].forEach(lz=>B(a,.13,.62,.13,lx,.3,lz,bodyM)));
+B(a,.08,.72,.08,0,.72,.66,M(0x553311,.9,0),.35);
+}
+a.position.set(x,0,z);a.rotation.y=x<0?.35:-.35;scene.add(a);scenery.push(a);
+}
+function makeLamp(x,z){
+let g=new THREE.Group(),pole=M(0x39424e,.4,.7);
+let p=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,3.4,10),pole);p.position.y=1.7;p.castShadow=true;g.add(p);
+B(g,x<0?.8:-.8,.08,.08,x<0?.38:-.38,3.38,0,pole);
+S(g,.17,x<0?.78:-.78,3.3,0,new THREE.MeshBasicMaterial({color:0xfff3a6}));
+g.position.set(x,0,z);scene.add(g);scenery.push(g);
+}
+function makeSign(x,z,text,color){
+let g=new THREE.Group();B(g,.12,2.4,.12,-.75,1.2,0,M(0x555555,.5,.6));B(g,.12,2.4,.12,.75,1.2,0,M(0x555555,.5,.6));
+let cv=document.createElement("canvas");cv.width=512;cv.height=192;let ctx=cv.getContext("2d");
+ctx.fillStyle=color;ctx.fillRect(0,0,512,192);ctx.fillStyle="#fff";ctx.font="900 58px Arial";ctx.textAlign="center";ctx.fillText(text,256,82);ctx.font="bold 38px Arial";ctx.fillText("PLAYZONE",256,140);
+let board=new THREE.Mesh(new THREE.BoxGeometry(2.7,1.05,.1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));board.position.y=2.75;g.add(board);
+g.position.set(x,0,z);g.rotation.y=x<0?.25:-.25;scene.add(g);scenery.push(g);
+}
+function showGarage(){
+racerOn=false;openBox("racerBox");
+racerInner.innerHTML=`<div id="garage">
+<h1 style="font-size:36px;font-style:italic;margin:8px">🏎️ CAR DODGE</h1>
+<p style="font-size:18px">🪙 Coins: <b>${coins}</b> • Dodge cars and collect coins</p>
+<div class="carGrid">${carShop.map((c,i)=>`
+<div class="carCard"><div class="carPic" style="background:linear-gradient(135deg,#${c.color.toString(16).padStart(6,"0")},#7b2cff)">${c.emoji}</div>
+<h3>${c.name}</h3><p>Speed ${c.speed} • ${c.price==0?"Free":"🪙 "+c.price}</p>
+<button class="play" onclick="buyCar(${i})">${selectedCar==i?"✅ Selected":owned.includes(i)?"Select":"Buy"}</button></div>`).join("")}
+</div>
+<button class="play" style="font-size:22px;padding:17px;background:linear-gradient(90deg,#00c853,#64dd17)" onclick="startRacer()">▶ PLAY</button>
+<button class="play" onclick="closeRacer()">Close</button>
+<p>Built by Daniel Atta Kesse</p></div>`;
+}
+function buyCar(i){
+if(owned.includes(i))selectedCar=i;
+else if(coins>=carShop[i].price){coins-=carShop[i].price;owned.push(i);selectedCar=i;beep(900)}
+else{alert("Not enough coins. Dodge more cars to earn coins.");return}
+saveCars();showGarage();
+}
+function closeRacer(){racerOn=false;closeBox("racerBox")}
+function spawnEnemy(z){
+let e=makeCar(carShop[Math.floor(Math.random()*carShop.length)]);
+e.position.set([-2.15,0,2.15][Math.floor(Math.random()*3)],0,z);e.userData.passed=false;scene.add(e);enemies.push(e);
+}
+function spawnCoin(z){
+let coin=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.09,28),new THREE.MeshStandardMaterial({color:0xffc400,roughness:.18,metalness:.85,emissive:0x664400}));
+coin.rotation.x=Math.PI/2;coin.position.set([-2.15,0,2.15][Math.floor(Math.random()*3)],.75,z);scene.add(coin);pickups.push(coin);
+}
+function startRacer(){
+racerInner.innerHTML=`
+<div id="racerGame"></div>
+<div class="hud">
+<div><div class="badge">🏆 <span id="score">0</span></div><div class="badge" style="margin-top:6px">⭐ x3 • 🪙 <span id="coinHud">${coins}</span></div></div>
+<div class="logo">CAR<br><span>DODGE 🏁</span></div>
+<div class="badge" style="text-align:center">SPEED<br><span id="speedHud" style="font-size:30px">105</span> km/h<br>🟦🟩🟨🟧🟥</div>
+</div>
+<button class="smallBtn" style="left:10px" onclick="closeRacer()">✕ Close</button>
+<button class="smallBtn" style="right:10px" onclick="showGarage()">🚗 Garage</button>
+<button class="ctrl" id="leftBtn">‹</button><button class="ctrl" id="rightBtn">›</button>
+<button class="ctrl" id="gasBtn">▲<br>ACCELERATE</button>
+<button class="ctrl" id="brakeBtn">⬢<br>BRAKE</button>`;
+racerScore=0;racerSpeed=.34;gasOn=brakeOn=false;steer=0;enemies=[];lines=[];scenery=[];pickups=[];
+scene=new THREE.Scene();scene.background=new THREE.Color(0x7ec8ff);scene.fog=new THREE.Fog(0x9fd8ff,34,92);
+camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,160);
+camera.position.set(0,4.7,9);camera.lookAt(0,.7,-7);
+renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;
+racerGame.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xbfe8ff,0x2e7d32,.85));
+let sun=new THREE.DirectionalLight(0xffffff,1.25);sun.position.set(10,18,7);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-18;sun.shadow.camera.right=18;sun.shadow.camera.top=25;sun.shadow.camera.bottom=-35;scene.add(sun);
+let grassTex=canvasTexture("#2f9e44",["#167a32","#55c96b","#8be06e"]);grassTex.repeat.set(18,24);
+let grass=new THREE.Mesh(new THREE.PlaneGeometry(110,125),new THREE.MeshStandardMaterial({map:grassTex,roughness:1}));
+grass.rotation.x=-Math.PI/2;grass.position.z=-42;grass.receiveShadow=true;scene.add(grass);
+let roadTex=canvasTexture("#2d3138",["#171a1f","#4a5058","#666e78"]);roadTex.repeat.set(2,34);
+let road=new THREE.Mesh(new THREE.PlaneGeometry(7.4,125),new THREE.MeshStandardMaterial({map:roadTex,roughness:.92}));
+road.rotation.x=-Math.PI/2;road.position.set(0,.025,-42);road.receiveShadow=true;scene.add(road);
+[-4.05,4.05].forEach(x=>{
+let walk=new THREE.Mesh(new THREE.PlaneGeometry(.95,125),M(0xb9bec6,.95,0));walk.rotation.x=-Math.PI/2;walk.position.set(x,.04,-42);walk.receiveShadow=true;scene.add(walk);
+let edge=new THREE.Mesh(new THREE.PlaneGeometry(.18,125),new THREE.MeshBasicMaterial({color:0xffffff}));edge.rotation.x=-Math.PI/2;edge.position.set(x*.91,.055,-42);scene.add(edge);});
+for(let i=0;i<30;i++)[-1.08,1.08].forEach(x=>{
+let l=new THREE.Mesh(new THREE.PlaneGeometry(.16,2.1),new THREE.MeshBasicMaterial({color:0xffffff}));
+l.rotation.x=-Math.PI/2;l.position.set(x,.06,-i*4.2);scene.add(l);lines.push(l);});
+for(let i=0;i<18;i++){
+let z=-i*6.2;
+makeTree(-5.8-Math.random()*2.5,z,i%2==0);makeTree(5.8+Math.random()*2.5,z-3,i%2==1);
+if(i%3==0)makeHouse(-10.8,z-2,[0xffe0b2,0xffcdd2,0xc8e6c9,0xbbdefb][i%4],false);
+if(i%3==1)makeHouse(10.8,z-4,[0xfff9c4,0xd1c4e9,0xffecb3,0xc5e1a5][i%4],true);
+if(i%4==2)makeAnimal(-6.7,z-1,"cow");
+if(i%4==0)makeAnimal(6.9,z-5,"sheep");
+if(i%5==3)makeAnimal(7.2,z-2,"horse");
+if(i%2==0){makeLamp(-4.75,z-1);makeLamp(4.75,z-4)}
+if(i==3)makeSign(-8.2,z,"TURBO","#6a00ff");
+if(i==9)makeSign(8.2,z,"RACE","#e60012");
+if(i==14)makeSign(-8.2,z,"GO!","#009444");
+}
+[[-27,-78,16],[25,-84,19],[0,-96,24]].forEach(m=>{
+let mountain=new THREE.Mesh(new THREE.ConeGeometry(m[2],m[2]*.78,8),M(0x66798a,.95,0));
+mountain.position.set(m[0],m[2]*.36,m[1]);scene.add(mountain);
+let snow=new THREE.Mesh(new THREE.ConeGeometry(m[2]*.34,m[2]*.30,8),M(0xffffff,.85,0));
+snow.position.set(m[0],m[2]*.70,m[1]);scene.add(snow);});
+for(let i=0;i<8;i++){let cloud=new THREE.Group();[-1.1,0,1.1].forEach(x=>S(cloud,1,x,0,0,new THREE.MeshBasicMaterial({color:0xffffff}),1.25,.62,.8));
+cloud.position.set(-18+i*5,10.5+Math.random()*3,-38-i*7);scene.add(cloud);scenery.push(cloud)}
+car=makeCar(carShop[selectedCar]);car.position.set(0,0,2);scene.add(car);
+for(let i=0;i<5;i++)spawnEnemy(-18-i*15);
+for(let i=0;i<8;i++)spawnCoin(-12-i*10);
+function hold(id,on,off){let b=document.getElementById(id);b.addEventListener("pointerdown",e=>{e.preventDefault();on()});b.addEventListener("pointerup",off);b.addEventListener("pointerleave",off);b.addEventListener("pointercancel",off)}
+hold("leftBtn",()=>steer=-1,()=>steer=0);hold("rightBtn",()=>steer=1,()=>steer=0);
+hold("gasBtn",()=>gasOn=true,()=>gasOn=false);hold("brakeBtn",()=>brakeOn=true,()=>brakeOn=false);
+racerOn=true;animateRacer();
+}
+function animateRacer(){
+if(!racerOn)return;requestAnimationFrame(animateRacer);
+let top=.48+carShop[selectedCar].speed/220;
+if(gasOn)racerSpeed=Math.min(top,racerSpeed+.008);
+else if(brakeOn)racerSpeed=Math.max(.13,racerSpeed-.016);
+else racerSpeed+=(.34-racerSpeed)*.012;
+speedHud.textContent=Math.round(racerSpeed*310);
+car.position.x=Math.max(-2.75,Math.min(2.75,car.position.x+steer*(.085+racerSpeed*.05)));
+car.rotation.z=-steer*.075;car.rotation.y=-steer*.06;
+camera.position.x=car.position.x*.35;camera.lookAt(car.position.x*.55,.7,-7);
+lines.forEach(l=>{l.position.z+=racerSpeed;if(l.position.z>8)l.position.z-=126});
+scenery.forEach(s=>{s.position.z+=racerSpeed;if(s.position.z>13)s.position.z-=112});
+pickups.forEach(p=>{p.position.z+=racerSpeed;p.rotation.z+=.08;
+if(Math.abs(p.position.z-car.position.z)<1.25&&Math.abs(p.position.x-car.position.x)<.95){
+coins+=25;racerScore+=25;score.textContent=racerScore;coinHud.textContent=coins;saveCars();beep(1050);p.position.z-=88;p.position.x=[-2.15,0,2.15][Math.floor(Math.random()*3)];}
+if(p.position.z>9){p.position.z-=88;p.position.x=[-2.15,0,2.15][Math.floor(Math.random()*3)]}});
+enemies.forEach(e=>{e.position.z+=racerSpeed*.72;
+if(!e.userData.passed&&e.position.z>car.position.z+1.6){
+e.userData.passed=true;let near=Math.abs(e.position.x-car.position.x)<1.65;
+racerScore+=near?30:10;coins+=near?20:10;score.textContent=racerScore;coinHud.textContent=coins;saveCars();beep(near?950:800);}
+if(e.position.z>10){e.position.z=-82-Math.random()*12;e.position.x=[-2.15,0,2.15][Math.floor(Math.random()*3)];e.userData.passed=false}
+if(Math.abs(e.position.z-car.position.z)<1.85&&Math.abs(e.position.x-car.position.x)<1.08){
+racerOn=false;beep(110);alert("💥 Crash! Score: "+racerScore+" • Coins: "+coins);showGarage();}});
+renderer.render(scene,camera);
+}
+let oldPlayGame=playGame;
+playGame=function(name){
+if(name=="Turbo Racer 3D"){beep(600);showGarage()}
+else oldPlayGame(name);
+};
+</script>
