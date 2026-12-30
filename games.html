@@ -1,205 +1,144 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PlayZone Games</title>
+<title>DanBuild AI Games</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}
-body{margin:0;background:#07122e;color:#fff;padding:16px 14px 30px}
+body{margin:0;color:#fff;padding-bottom:28px;background:linear-gradient(180deg,#7b2ff7,#3b0a8f 55%,#22065c);min-height:100vh}
+header{padding:18px 16px 8px}
 .top{display:flex;justify-content:space-between;align-items:center}
-.back{background:#1b2b52;color:#fff;text-decoration:none;padding:10px 14px;border-radius:14px;font-weight:bold}
-.sound{background:#1b2b52;border:0;color:#fff;font-size:22px;padding:9px 13px;border-radius:14px}
-h1{text-align:center;font-size:42px;margin:22px 0 4px}
-.sub{text-align:center;color:#b9c6e8;margin:0 0 18px}
-input{width:100%;padding:16px;border:0;border-radius:16px;background:#16264d;color:#fff;font-size:16px}
-.chat{width:100%;margin:14px 0;padding:16px;border:0;border-radius:16px;background:#16c784;color:#fff;font-size:18px;font-weight:bold}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.card{background:#101f45;border-radius:20px;padding:12px;text-align:center}
-.art{height:120px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:64px;background:linear-gradient(135deg,#315cff,#9b30ff)}
-.card h3{margin:10px 0 4px}.card p{margin:0;color:#b9c6e8;font-size:13px}
-.play{margin-top:10px;width:100%;padding:11px;border:0;border-radius:12px;background:#ff7a00;color:#fff;font-weight:bold}
-footer{text-align:center;color:#b9c6e8;margin-top:28px;font-weight:bold}
-.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);padding:20px}
-.box{background:#101f45;border-radius:20px;padding:20px;max-width:420px;margin:60px auto}
-.keys{display:flex;gap:4px}.key{flex:1;height:160px;background:#fff;border:0;border-radius:0 0 8px 8px}
-.key:active{background:#ffd54d}
+.back{background:rgba(255,255,255,.2);color:#fff;text-decoration:none;padding:10px 13px;border-radius:14px;font-weight:bold}
+.sound{background:rgba(255,255,255,.2);border:0;color:#fff;font-size:21px;padding:9px 12px;border-radius:14px}
+h1{margin:18px 0 2px;font-size:36px}.sub{margin:0;opacity:.92}
+.search{margin-top:16px;background:#fff;border-radius:16px;padding:4px 14px;display:flex;align-items:center;gap:8px;color:#111}
+.search input{border:0;outline:0;width:100%;padding:13px 0;font-size:16px}
+.whatsapp{display:block;text-align:center;margin:14px 16px 0;padding:15px;border-radius:16px;background:#25d366;color:#fff;text-decoration:none;font-size:17px;font-weight:bold}
+.cats{display:flex;gap:9px;overflow:auto;padding:16px 14px 4px}
+.cat{border:0;padding:11px 17px;border-radius:22px;background:rgba(255,255,255,.18);color:#fff;font-weight:bold;white-space:nowrap}
+.cat.active{background:#fff;color:#5b16d6}
+h2{margin:18px 16px 12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:0 14px}
+.card{background:#fff;color:#111;border-radius:20px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.art{height:118px;display:flex;align-items:center;justify-content:center;font-size:64px}
+.info{padding:11px}.info h3{margin:0 0 5px;font-size:16px}
+.meta{color:#666;font-size:13px}.play{margin-top:9px;width:100%;padding:11px;border:0;border-radius:12px;background:#6d28ff;color:#fff;font-weight:bold}
+footer{text-align:center;margin-top:28px;font-weight:bold}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:50;padding:18px}
+.box{background:#fff;color:#111;border-radius:22px;padding:20px;max-width:460px;margin:45px auto;max-height:88vh;overflow:auto}
+.box select,.box input[type=range]{width:100%;padding:11px;margin:7px 0 14px}
+.keys{display:flex;gap:3px}.key{flex:1;height:190px;background:#fff;border:1px solid #bbb;border-radius:0 0 8px 8px;font-weight:bold}
+.key:active,.key.hit{background:#ffd54d}
 </style></head><body>
-  <div class="top">
-<a class="back" href="index.html">← Back to Danbuild-ai</a>
-<button class="sound" onclick="openBox('soundBox')">🔊</button>
-</div>
-<h1>🎮 PlayZone Games</h1>
-<p class="sub">31 free games • No download needed</p>
-<input id="search" placeholder="🔍 Search games..." oninput="draw()">
-<button class="chat" onclick="alert('Global Chat coming in Part 2')">💬 Global Chat</button>
+<header>
+<div class="top"><a class="back" href="index.html">← Back to Danbuild-ai</a>
+<button class="sound" onclick="openBox('soundBox')">🔊</button></div>
+<h1>🎮 DanBuild AI</h1><p class="sub">Play 30 amazing games!</p>
+<div class="search">🔍<input id="search" placeholder="Search games..." oninput="draw()"></div>
+</header>
+<a class="whatsapp" href="https://chat.whatsapp.com/" target="_blank">💬 WhatsApp Chat</a>
+<div class="cats" id="cats"></div>
+<h2>All Games (30)</h2>
 <div class="grid" id="grid"></div>
 <footer>Built by Daniel Atta Kesse</footer>
-
 <div class="modal" id="soundBox"><div class="box">
 <h2>🔊 Sound Settings</h2>
-<label>Music <input type="checkbox" id="music" checked></label><br><br>
-<label>Sound Effects <input type="checkbox" id="sfx" checked></label><br><br>
-<label>Volume <input type="range" id="vol" min="0" max="100" value="70"></label><br><br>
+<label>Sound Pack</label>
+<select id="soundPack">
+<option value="piano">🎹 Real Piano</option>
+<option value="arcade">🕹️ Arcade</option>
+<option value="racing">🏎️ Racing</option>
+<option value="nature">🌳 Nature</option>
+<option value="space">🚀 Space</option>
+</select>
+<label>Music</label>
+<select id="musicPack">
+<option value="off">Off</option>
+<option value="happy">🎵 Happy</option>
+<option value="calm">🎵 Calm Piano</option>
+<option value="race">🎵 Racing Beat</option>
+</select>
+<label><input type="checkbox" id="sfx" checked> Sound Effects</label><br><br>
+<label>Volume</label>
+<input type="range" id="vol" min="0" max="100" value="75">
+<button class="play" onclick="testSound()">▶ Test Sound</button>
 <button class="play" onclick="closeBox('soundBox')">Done</button>
 </div></div>
 
 <div class="modal" id="pianoBox"><div class="box">
-<h2>🎹 Piano Tiles</h2><p>Tap the keys and make music.</p>
+<h2>🎹 Piano Keys</h2>
+<p>Tap the keys. Use 🎹 Real Piano sound pack for real piano sound.</p>
 <div class="keys" id="keys"></div>
+<button class="play" onclick="playSong()">▶ Play Song: Twinkle Twinkle</button>
 <button class="play" onclick="closeBox('pianoBox')">Close</button>
 </div></div>
+
 <script>
-const games=[["🏎️","Turbo Racer 3D","Racing"],["🐦","Flappy Bird 3D","Arcade"],["🚀","Space Shooter 3D","Shooter"],["🐍","Snake Classic","Classic"],["🎹","Piano Tiles","Music"],["🧱","Brick Breaker","Arcade"],["🏓","Ping Pong","Sports"],["🎯","Aim Trainer","Skill"],["🧩","Memory Match","Puzzle"],["🚗","Traffic Rush","Racing"],["👾","Alien Attack","Shooter"],["⚽","Penalty Kick","Sports"],["🏀","Basketball Hoops","Sports"],["🎲","Dice Roll","Casual"],["🃏","Card Flip","Puzzle"],["💣","Minesweeper","Puzzle"],["🔢","2048","Puzzle"],["⛏️","Gold Miner","Casual"],["🐸","Frog Jump","Arcade"],["✈️","Sky Pilot","Flying"],["🚁","Helicopter Rescue","Flying"],["🏍️","Moto Rider","Racing"],["🚤","Boat Racing","Racing"],["🎳","Bowling King","Sports"],["🥊","Boxing Hero","Fighting"],["⚔️","Sword Battle","Fighting"],["🧟","Zombie Run","Action"],["🦖","Dino Run","Runner"],["🏃","Endless Runner","Runner"],["🍎","Fruit Slice","Arcade"],["🎈","Balloon Pop","Casual"]];
-function draw(){let q=search.value.toLowerCase();grid.innerHTML=games.filter(g=>g[1].toLowerCase().includes(q)).map(g=>`<div class="card"><div class="art">${g[0]}</div><h3>${g[1]}</h3><p>${g[2]}</p><button class="play" onclick="playGame('${g[1]}')">▶ Play</button></div>`).join("")}
-function playGame(n){beep(600);if(n=="Piano Tiles")openBox("pianoBox");else alert(n+" is coming in the next part")}
+const games=[
+["🏎️","Turbo Racer 3D","Racing","#ff8a00,#ff2e63"],["🐦","Flappy Bird 3D","Arcade","#29c7ff,#7CFC00"],
+["🚀","Space Shooter 3D","Action","#1b1b6b,#8a2be2"],["🐍","Snake Classic","Arcade","#18aa55,#b6ff00"],
+["🎹","Piano Keys","Music","#222,#6d28ff"],["🧱","Brick Breaker 3D","Arcade","#ff416c,#ff4b2b"],
+["🏓","Ping Pong 3D","Sports","#11998e,#38ef7d"],["🧩","Memory Match","Puzzle","#8e2de2,#ff6a00"],
+["🚗","Traffic Rush 3D","Racing","#f7971e,#ffd200"],["👾","Alien Attack 3D","Action","#0f2027,#2c5364"],
+["⚽","Penalty Kick 3D","Sports","#16a34a,#a3e635"],["🏀","Basketball 3D","Sports","#f97316,#ef4444"],
+["🎲","Dice Roll","Puzzle","#6366f1,#ec4899"],["🃏","Card Flip","Puzzle","#7c3aed,#db2777"],
+["💣","Minesweeper","Puzzle","#334155,#64748b"],["🔢","2048","Puzzle","#f59e0b,#f97316"],
+["⛏️","Gold Miner 3D","Arcade","#92400e,#facc15"],["🐸","Frog Jump 3D","Arcade","#22c55e,#0ea5e9"],
+["✈️","Sky Pilot 3D","Action","#38bdf8,#2563eb"],["🚁","Helicopter Rescue 3D","Action","#f97316,#facc15"],
+["🏍️","Moto Rider 3D","Racing","#111827,#ef4444"],["🚤","Boat Racing 3D","Racing","#0284c7,#22d3ee"],
+["🎳","Bowling 3D","Sports","#7c3aed,#06b6d4"],["🥊","Boxing Hero 3D","Sports","#991b1b,#f97316"],
+["⚔️","Sword Battle 3D","Action","#475569,#e2e8f0"],["🧟","Zombie Run 3D","Action","#14532d,#84cc16"],
+["🦖","Dino Run 3D","Arcade","#ca8a04,#65a30d"],["🏃","Endless Runner 3D","Arcade","#0ea5e9,#a855f7"],
+["🍎","Fruit Slice 3D","Arcade","#ef4444,#f97316"],["🎈","Balloon Pop 3D","Arcade","#ec4899,#8b5cf6"]];
+let activeCat="All";
+const catsList=["All","Racing","Action","Puzzle","Sports","Arcade","Music"];
+cats.innerHTML=catsList.map(c=>`<button class="cat ${c=="All"?"active":""}" onclick="setCat('${c}',this)">${c}</button>`).join("");
+function setCat(c,btn){activeCat=c;document.querySelectorAll(".cat").forEach(b=>b.classList.remove("active"));btn.classList.add("active");draw()}
+function draw(){
+let q=search.value.toLowerCase();
+grid.innerHTML=games.filter(g=>(activeCat=="All"||g[2]==activeCat)&&g[1].toLowerCase().includes(q))
+.map((g,i)=>`<div class="card"><div class="art" style="background:linear-gradient(135deg,${g[3]})">${g[0]}</div>
+<div class="info"><h3>${g[1]}</h3><div class="meta">⭐ ${(4.5+(i%5)/10).toFixed(1)} • ${(120-i*2)}k plays<br>${g[2]}</div>
+<button class="play" onclick="playGame('${g[1]}')">▶ Play</button></div></div>`).join("");
+}
 function openBox(id){document.getElementById(id).style.display="block"}
 function closeBox(id){document.getElementById(id).style.display="none"}
-let audio;function beep(f){if(!sfx.checked)return;audio=audio||new(window.AudioContext||webkitAudioContext)();let o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;g.gain.value=vol.value/300;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.35)}
-[261,293,329,349,392,440,493,523].forEach(f=>{let b=document.createElement("button");b.className="key";b.onclick=()=>beep(f);keys.appendChild(b)});
+let audio;
+function tone(freq,time=.5,type="triangle"){
+if(!sfx.checked)return;
+audio=audio||new(window.AudioContext||webkitAudioContext)();
+let o=audio.createOscillator(),g=audio.createGain(),f=audio.createBiquadFilter();
+o.type=type;o.frequency.value=freq;f.type="lowpass";f.frequency.value=1800;
+g.gain.setValueAtTime(vol.value/220,audio.currentTime);
+g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+time);
+o.connect(f);f.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+time);
+}
+function beep(freq=600){
+let pack=soundPack.value;
+if(pack=="piano")tone(freq,.9,"triangle");
+else if(pack=="arcade")tone(freq,.18,"square");
+else if(pack=="racing")tone(freq/2,.45,"sawtooth");
+else if(pack=="nature")tone(freq*1.5,.35,"sine");
+else tone(freq*2,.6,"sine");
+}
+function testSound(){[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f),i*180))}
+const notes=[["C",261.63],["D",293.66],["E",329.63],["F",349.23],["G",392],["A",440],["B",493.88],["C",523.25]];
+notes.forEach(n=>{
+let b=document.createElement("button");b.className="key";b.textContent=n[0];
+b.onclick=()=>tone(n[1],1.1,"triangle");keys.appendChild(b);
+});
+function playSong(){
+let song=[0,0,4,4,5,5,4,3,3,2,2,1,1,0];
+song.forEach((n,i)=>setTimeout(()=>{
+tone(notes[n][1],.8,"triangle");
+keys.children[n].classList.add("hit");
+setTimeout(()=>keys.children[n].classList.remove("hit"),300);
+},i*420));
+}
+function playGame(name){
+beep(600);
+if(name=="Piano Keys")openBox("pianoBox");
+else alert(name+" is next. We are building the real 3D games one by one.");
+}
 draw();
 </script></body></html>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<div class="modal" id="racerBox"><div class="box">
-<h2>🏎️ Turbo Racer 3D</h2>
-<p>Score: <b id="score">0</b> • Tap Left / Right</p>
-<div id="racerGame"></div>
-<div style="display:flex;gap:10px">
-<button class="play" onclick="moveCar(-1)">◀ Left</button>
-<button class="play" onclick="moveCar(1)">Right ▶</button>
-</div>
-<button class="play" onclick="closeRacer()">Close</button>
-</div></div>
-<script>
-let scene,camera,renderer,car,enemies=[],lines=[],lane=0,racerOn=false,racerScore=0;
-playGame=function(n){beep(600);if(n=="Turbo Racer 3D")startRacer();else if(n=="Piano Tiles")openBox("pianoBox");else alert(n+" is coming in the next part")};
-function startRacer(){
-openBox("racerBox");racerScore=0;score.textContent=0;lane=0;enemies=[];lines=[];racerGame.innerHTML="";
-scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);
-camera=new THREE.PerspectiveCamera(65,1.3,.1,100);camera.position.set(0,5,8);camera.lookAt(0,0,-5);
-renderer=new THREE.WebGLRenderer();renderer.setSize(Math.min(innerWidth-80,440),320);racerGame.appendChild(renderer.domElement);
-let road=new THREE.Mesh(new THREE.PlaneGeometry(7,80),new THREE.MeshBasicMaterial({color:0x333333}));
-road.rotation.x=-Math.PI/2;road.position.z=-30;scene.add(road);
-for(let i=0;i<20;i++){let l=new THREE.Mesh(new THREE.PlaneGeometry(.18,2),new THREE.MeshBasicMaterial({color:0xffffff}));l.rotation.x=-Math.PI/2;l.position.set(0,.01,-i*4);scene.add(l);lines.push(l)}
-car=new THREE.Group();
-let body=new THREE.Mesh(new THREE.BoxGeometry(1.2,.45,2.2),new THREE.MeshBasicMaterial({color:0xff2222}));body.position.y=.35;car.add(body);
-let top=new THREE.Mesh(new THREE.BoxGeometry(.9,.4,1),new THREE.MeshBasicMaterial({color:0x222244}));top.position.set(0,.75,-.1);car.add(top);
-car.position.set(0,0,2);scene.add(car);
-for(let i=0;i<5;i++)spawnEnemy(-15-i*14);
-racerOn=true;animateRacer();
-}
-function spawnEnemy(z){let e=new THREE.Mesh(new THREE.BoxGeometry(1.2,.6,2.2),new THREE.MeshBasicMaterial({color:[0x2266ff,0xffaa00,0x22cc66][Math.floor(Math.random()*3)]}));e.position.set([-2,0,2][Math.floor(Math.random()*3)],.35,z);scene.add(e);enemies.push(e)}
-function moveCar(d){lane=Math.max(-1,Math.min(1,lane+d));beep(300)}
-function animateRacer(){if(!racerOn)return;requestAnimationFrame(animateRacer);car.position.x+=(lane*2-car.position.x)*.18;lines.forEach(l=>{l.position.z+=.35;if(l.position.z>6)l.position.z=-74});enemies.forEach(e=>{e.position.z+=.35;if(e.position.z>7){e.position.z=-70;e.position.x=[-2,0,2][Math.floor(Math.random()*3)];racerScore+=10;score.textContent=racerScore;beep(800)}if(Math.abs(e.position.z-car.position.z)<1.6&&Math.abs(e.position.x-car.position.x)<1){racerOn=false;beep(120);alert("💥 Crash! Score: "+racerScore)}});renderer.render(scene,camera)}
-function closeRacer(){racerOn=false;closeBox("racerBox")}
-                                                             </script>
-<style>
-#racerBox{padding:0;background:#000;z-index:99}
-#racerBox .box{max-width:none;width:100%;height:100%;margin:0;border-radius:0;padding:10px;position:relative;overflow:hidden;background:linear-gradient(#1597ff,#bfeaff)}
-#racerGame{position:absolute;inset:0}
-#racerGame canvas{width:100%!important;height:100%!important}
-.hud{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;z-index:5;pointer-events:none}
-.badge{background:rgba(4,35,70,.88);border-radius:14px;padding:8px 12px;font-weight:bold}
-.logo{font-size:30px;font-weight:900;font-style:italic;color:#ffd400;text-shadow:2px 2px #003;text-align:center;line-height:.9}
-.logo span{color:#fff}
-.ctrl{position:absolute;z-index:6;border:3px solid #fff;color:#fff;font-weight:bold;border-radius:50%;width:78px;height:78px;font-size:34px;touch-action:none}
-#leftBtn{left:18px;bottom:24px;background:rgba(20,70,110,.9)}
-#rightBtn{left:112px;bottom:24px;background:rgba(20,70,110,.9)}
-#gasBtn{right:18px;bottom:118px;background:#18c94f;font-size:13px}
-#brakeBtn{right:18px;bottom:24px;background:#e92323;font-size:15px}
-#garage{position:absolute;inset:0;background:rgba(3,20,45,.96);z-index:10;padding:18px;overflow:auto;text-align:center}
-.carGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.carCard{background:#102a52;border-radius:18px;padding:14px}
-.carPic{font-size:58px;background:linear-gradient(135deg,#315cff,#9b30ff);border-radius:14px;padding:10px}
-</style>
-<script>
-let coins=+localStorage.getItem("pzCoins")||0;
-let owned=JSON.parse(localStorage.getItem("pzCars")||"[0]");
-let selectedCar=+localStorage.getItem("pzSelected")||0;
-let racerSpeed=.35,gasOn=false,brakeOn=false,steer=0;
-const carShop=[
-{name:"Red Racer",emoji:"🏎️",color:0xff2222,price:0,type:"sport"},
-{name:"Blue Sedan",emoji:"🚙",color:0x2266ff,price:300,type:"sedan"},
-{name:"Yellow Taxi",emoji:"🚕",color:0xffcc00,price:600,type:"taxi"},
-{name:"Green SUV",emoji:"🚙",color:0x18aa55,price:1000,type:"suv"},
-{name:"Purple Sports",emoji:"🏎️",color:0x8a2be2,price:1800,type:"sport"},
-{name:"Gold Supercar",emoji:"🏎️",color:0xffaa00,price:3000,type:"sport"},
-{name:"White Police",emoji:"🚓",color:0xffffff,price:2200,type:"police"},
-{name:"Black Truck",emoji:"🛻",color:0x222222,price:1500,type:"truck"}
-];
-function saveCars(){localStorage.setItem("pzCoins",coins);localStorage.setItem("pzCars",JSON.stringify(owned));localStorage.setItem("pzSelected",selectedCar)}
-function makeTypedCar(item){
-let c=makeCar(item.color);
-if(item.type=="suv"||item.type=="truck"){c.scale.set(1.15,1.35,1.1)}
-if(item.type=="sport"){c.scale.set(1.12,.82,1.12)}
-if(item.type=="taxi"||item.type=="police"){
-let sign=new THREE.Mesh(new THREE.BoxGeometry(.55,.22,.3),new THREE.MeshBasicMaterial({color:item.type=="taxi"?0xffffff:0x2266ff}));
-sign.position.set(0,1.18,.05);c.add(sign);
-}
-return c;
-}
-function showGarage(){
-openBox("racerBox");
-racerBox.querySelector(".box").innerHTML=`
-<div id="garage">
-<h1 style="font-size:34px">🏎️ CAR DODGE</h1>
-<p>🪙 Coins: <b>${coins}</b> • Earn coins by dodging cars</p>
-<div class="carGrid">${carShop.map((c,i)=>`
-<div class="carCard"><div class="carPic">${c.emoji}</div>
-<h3>${c.name}</h3><p>${c.price==0?"Free":"🪙 "+c.price}</p>
-<button class="play" onclick="buyCar(${i})">${selectedCar==i?"✅ Selected":owned.includes(i)?"Select":"Buy"}</button></div>`).join("")}
-</div>
-<button class="play" style="font-size:20px;padding:16px" onclick="startRacer()">▶ PLAY</button>
-<button class="play" onclick="closeRacer()">Close</button>
-<p>Built by Daniel Atta Kesse</p></div>`;
-}
-function buyCar(i){
-if(owned.includes(i)){selectedCar=i}
-else if(coins>=carShop[i].price){coins-=carShop[i].price;owned.push(i);selectedCar=i;beep(900)}
-else{alert("Not enough coins. Dodge more cars to earn coins.");return}
-saveCars();showGarage();
-}
-playGame=function(n){beep(600);if(n=="Turbo Racer 3D")showGarage();else if(n=="Piano Tiles")openBox("pianoBox");else alert(n+" is coming in the next part")};
-
-let oldStart=startRacer;
-startRacer=function(){
-racerBox.querySelector(".box").innerHTML=`
-<div id="racerGame"></div>
-<div class="hud">
-<div><div class="badge">🏆 <span id="score">0</span></div><div class="badge" style="margin-top:6px">⭐ x3 &nbsp; 🪙 <span id="coinHud">${coins}</span></div></div>
-<div class="logo">CAR<br><span>DODGE 🏁</span></div>
-<div class="badge" style="text-align:center">SPEED<br><span id="speedHud" style="font-size:30px">120</span> km/h<br>🟦🟩🟨🟧🟥</div>
-</div>
-<button class="ctrl" id="leftBtn">‹</button>
-<button class="ctrl" id="rightBtn">›</button>
-<button class="ctrl" id="gasBtn">▲<br>ACCELERATE</button>
-<button class="ctrl" id="brakeBtn">⬢<br>BRAKE</button>
-<button onclick="showGarage()" style="position:absolute;top:92px;right:12px;z-index:7;background:rgba(4,35,70,.9);color:#fff;border:0;border-radius:12px;padding:10px;font-weight:bold">🚗 Garage</button>
-<button onclick="closeRacer()" style="position:absolute;top:92px;left:12px;z-index:7;background:rgba(4,35,70,.9);color:#fff;border:0;border-radius:12px;padding:10px;font-weight:bold">✕ Close</button>`;
-oldStart();
-car=makeTypedCar(carShop[selectedCar]);car.position.set(0,0,2);scene.add(car);
-racerSpeed=.35;
-function hold(id,on,off){let b=document.getElementById(id);b.addEventListener("pointerdown",e=>{e.preventDefault();on()});b.addEventListener("pointerup",off);b.addEventListener("pointerleave",off)}
-hold("leftBtn",()=>steer=-1,()=>steer=0);
-hold("rightBtn",()=>steer=1,()=>steer=0);
-hold("gasBtn",()=>gasOn=true,()=>gasOn=false);
-hold("brakeBtn",()=>brakeOn=true,()=>brakeOn=false);
-};
-animateRacer=function(){
-if(!racerOn)return;requestAnimationFrame(animateRacer);
-if(gasOn)racerSpeed=Math.min(.78,racerSpeed+.008);
-else if(brakeOn)racerSpeed=Math.max(.12,racerSpeed-.014);
-else racerSpeed+=(.35-racerSpeed)*.01;
-speedHud.textContent=Math.round(racerSpeed*300);
-car.position.x=Math.max(-2.7,Math.min(2.7,car.position.x+steer*.11));
-car.rotation.z=-steer*.08;
-lines.forEach(l=>{l.position.z+=racerSpeed;if(l.position.z>7)l.position.z=-89});
-scenery.forEach(s=>{s.position.z+=racerSpeed;if(s.position.z>10)s.position.z-=95});
-enemies.forEach(e=>{e.position.z+=racerSpeed;
-if(e.position.z>8){e.position.z=-75;e.position.x=[-2,0,2][Math.floor(Math.random()*3)];racerScore+=10;coins+=10;score.textContent=racerScore;coinHud.textContent=coins;saveCars();beep(800)}
-if(Math.abs(e.position.z-car.position.z)<1.8&&Math.abs(e.position.x-car.position.x)<1.05){racerOn=false;beep(120);alert("💥 Crash! Score: "+racerScore+" • Coins: "+coins);showGarage()}});
-renderer.render(scene,camera);
-};
-spawnEnemy=function(z){
-let item=carShop[Math.floor(Math.random()*carShop.length)];
-let e=makeTypedCar(item);e.position.set([-2,0,2][Math.floor(Math.random()*3)],0,z);scene.add(e);enemies.push(e);
-};
-</script>
