@@ -406,3 +406,161 @@ b.onclick=closeRacer;
 document.getElementById("garage").appendChild(b);
 };
 </script>
+<style>
+#flappyBox{padding:0;background:#000;z-index:99}
+#flappyBox .box{max-width:none;width:100%;height:100%;margin:0;border-radius:0;padding:0;position:relative;overflow:hidden;background:#7ec8ff}
+#flappyGame{position:absolute;inset:0}#flappyGame canvas{width:100%!important;height:100%!important;display:block}
+.flappyHud{position:absolute;top:14px;left:0;right:0;z-index:5;text-align:center;color:#fff;pointer-events:none}
+.flappyScore{font-size:64px;font-weight:900;text-shadow:4px 4px #0007;line-height:1}
+.flappyTitle{font-size:28px;font-weight:900;font-style:italic;color:#ffd400;text-shadow:3px 3px #003}
+#flapBtn{position:absolute;left:50%;transform:translateX(-50%);bottom:28px;z-index:6;border:3px solid #fff;border-radius:999px;background:linear-gradient(180deg,#7dff8a,#07962e);color:#fff;font-size:22px;font-weight:900;padding:16px 34px;box-shadow:0 7px 18px #0008;touch-action:none}
+#flapBtn:active{transform:translateX(-50%) scale(.95)}
+.flappyBack{position:absolute;top:14px;left:14px;z-index:7;background:#fff;color:#3b007a;border:0;border-radius:999px;padding:12px 18px;font-size:17px;font-weight:900;box-shadow:0 5px 16px #0008}
+.flappyCoins{position:absolute;top:14px;right:14px;z-index:7;background:rgba(0,35,80,.92);color:#fff;border-radius:999px;padding:12px 16px;font-weight:900}
+#flappyStart{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(20,0,70,.38);color:#fff;text-align:center;padding:20px}
+#flappyStart h1{font-size:46px;font-style:italic;color:#ffd400;text-shadow:4px 4px #003;margin:8px}
+.bigPlay{border:3px solid #fff;border-radius:999px;background:linear-gradient(180deg,#7dff8a,#07962e);color:#fff;font-size:24px;font-weight:900;padding:16px 42px;box-shadow:0 7px 18px #0008}
+</style>
+<div class="modal" id="flappyBox"><div class="box" id="flappyInner"></div></div>
+<script>
+let fScene,fCamera,fRenderer,bird,wingL,wingR,pipes=[],fClouds=[],fTrees=[],fCoins=[];
+let flappyOn=false,flappyStarted=false,birdY=2.4,birdVel=0,flappyScore=0,wingTime=0;
+function makeBird(){
+let b=new THREE.Group();
+let yellow=M(0xffd51f,.55,0),orange=M(0xff8a00,.6,0),white=M(0xffffff,.35,0),black=M(0x111111,.4,0);
+S(b,.52,0,0,0,yellow,1.08,.92,1.18);
+S(b,.38,0,-.18,.22,M(0xfff3a6,.65,0),.88,.72,.9);
+let beak=new THREE.Mesh(new THREE.ConeGeometry(.22,.48,18),orange);
+beak.rotation.x=-Math.PI/2;beak.position.set(0,-.04,-.68);beak.castShadow=true;b.add(beak);
+[-.23,.23].forEach(x=>{
+S(b,.17,x,.24,-.40,white);S(b,.075,x,.27,-.55,black);S(b,.025,x+.025,.31,-.61,white);});
+[-.13,0,.13].forEach((x,i)=>{
+let feather=new THREE.Mesh(new THREE.ConeGeometry(.09,.42,10),orange);
+feather.position.set(x,.55,.08);feather.rotation.z=x*1.6;feather.rotation.x=-.25;b.add(feather);});
+wingL=new THREE.Group();wingR=new THREE.Group();
+let wl=S(wingL,.38,-.34,0,.05,orange,1.25,.28,.85);
+let wr=S(wingR,.38,.34,0,.05,orange,1.25,.28,.85);
+wingL.position.set(-.38,.08,.05);wingR.position.set(.38,.08,.05);
+b.add(wingL);b.add(wingR);
+[-.22,0,.22].forEach(x=>{
+let tail=new THREE.Mesh(new THREE.ConeGeometry(.13,.55,10),orange);
+tail.position.set(x,.05,.72);tail.rotation.x=Math.PI/2.25;tail.rotation.z=x;b.add(tail);});
+return b;
+}
+function makePipe(x,gapY){
+let g=new THREE.Group(),green=M(0x18b84b,.45,.05),darkGreen=M(0x0d7a35,.5,0),gap=2.65;
+function part(y,h){
+let pipe=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,h,28),green);
+pipe.position.y=y;pipe.castShadow=true;pipe.receiveShadow=true;g.add(pipe);
+let shine=new THREE.Mesh(new THREE.CylinderGeometry(.10,.10,h,10),M(0x8dff9e,.35,0));
+shine.position.set(-.34,y,-.48);g.add(shine);}
+part(gapY+gap/2+3.2,6.4);part(gapY-gap/2-3.2,6.4);
+[gapY+gap/2+.28,gapY-gap/2-.28].forEach(y=>{
+let cap=new THREE.Mesh(new THREE.CylinderGeometry(.78,.78,.56,28),darkGreen);
+cap.position.y=y;cap.castShadow=true;g.add(cap);});
+g.position.set(x,0,0);g.userData={gapY:gapY,passed:false};
+fScene.add(g);pipes.push(g);
+}
+function makeFlappyCoin(x,y){
+let coin=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.09,28),
+new THREE.MeshStandardMaterial({color:0xffc400,roughness:.18,metalness:.85,emissive:0x664400}));
+coin.rotation.x=Math.PI/2;coin.position.set(x,y,0);fScene.add(coin);fCoins.push(coin);
+}
+function showFlappy(){
+openBox("flappyBox");
+flappyInner.innerHTML=`
+<div id="flappyGame"></div>
+<button class="flappyBack" onclick="closeFlappy()">← Games</button>
+<div class="flappyCoins">🪙 <span id="fCoinHud">${coins}</span></div>
+<div class="flappyHud"><div class="flappyTitle">FLAPPY BIRD 3D</div><div class="flappyScore" id="fScore">0</div></div>
+<button id="flapBtn">👆 TAP TO FLAP</button>
+<div id="flappyStart">
+<div style="font-size:76px">🐦</div>
+<h1>FLAPPY BIRD 3D</h1>
+<p style="font-size:19px;font-weight:bold">Tap to flap. Fly through the pipes.<br>Collect coins and beat your score.</p>
+<button class="bigPlay" onclick="beginFlappy()">▶ PLAY</button>
+<p>Built by Daniel Atta Kesse</p>
+</div>`;
+flappyScore=0;birdY=2.4;birdVel=0;flappyStarted=false;pipes=[];fClouds=[];fTrees=[];fCoins=[];
+fScene=new THREE.Scene();fScene.background=new THREE.Color(0x7ec8ff);fScene.fog=new THREE.Fog(0x9fd8ff,24,58);
+fCamera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,120);
+fCamera.position.set(0,2.7,10.5);fCamera.lookAt(0,2.2,0);
+fRenderer=new THREE.WebGLRenderer({antialias:true});fRenderer.setSize(innerWidth,innerHeight);
+fRenderer.shadowMap.enabled=true;fRenderer.shadowMap.type=THREE.PCFSoftShadowMap;
+fRenderer.outputEncoding=THREE.sRGBEncoding;fRenderer.toneMapping=THREE.ACESFilmicToneMapping;
+flappyGame.appendChild(fRenderer.domElement);
+fScene.add(new THREE.HemisphereLight(0xcdefff,0x2e7d32,.9));
+let sun=new THREE.DirectionalLight(0xffffff,1.25);sun.position.set(6,12,8);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);fScene.add(sun);
+let groundTex=canvasTexture("#35b558",["#178a3c","#65d977","#a4e86e"]);groundTex.repeat.set(16,5);
+let ground=new THREE.Mesh(new THREE.PlaneGeometry(70,18),new THREE.MeshStandardMaterial({map:groundTex,roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.position.set(0,-1.65,-3);ground.receiveShadow=true;fScene.add(ground);
+let sand=new THREE.Mesh(new THREE.PlaneGeometry(70,1.3),M(0xf2d38a,.95,0));
+sand.rotation.x=-Math.PI/2;sand.position.set(0,-1.60,2.8);fScene.add(sand);
+for(let i=0;i<9;i++){
+let cloud=new THREE.Group();[-.9,0,.9].forEach(x=>S(cloud,.72,x,0,0,new THREE.MeshBasicMaterial({color:0xffffff}),1.25,.62,.8));
+cloud.position.set(-16+i*4.2,6.2+Math.random()*1.8,-7-Math.random()*4);fScene.add(cloud);fClouds.push(cloud);}
+for(let i=0;i<12;i++){
+let oldScene=scene;scene=fScene;
+let before=scenery.length;makeTree(-15+i*2.8,-4.8-Math.random()*2,i%2==0);
+fTrees.push(scenery[before]);scenery.splice(before,1);scene=oldScene;}
+bird=makeBird();bird.position.set(-2.3,birdY,0);fScene.add(bird);
+for(let i=0;i<5;i++){let gapY=1.5+Math.random()*2.6;makePipe(5+i*6.2,gapY);makeFlappyCoin(5+i*6.2,gapY)}
+flapBtn.addEventListener("pointerdown",e=>{e.preventDefault();flap()});
+flappyGame.addEventListener("pointerdown",()=>{if(flappyStarted)flap()});
+flappyOn=true;animateFlappy();
+}
+function beginFlappy(){
+document.getElementById("flappyStart").style.display="none";
+flappyStarted=true;flap();
+}
+function flap(){
+if(!flappyStarted)return;
+birdVel=.185;beep(720);
+}
+function closeFlappy(){flappyOn=false;flappyStarted=false;closeBox("flappyBox")}
+function gameOverFlappy(){
+flappyStarted=false;beep(130);
+let best=+localStorage.getItem("pzFlappyBest")||0;
+if(flappyScore>best){best=flappyScore;localStorage.setItem("pzFlappyBest",best)}
+alert("🐦 Game Over!\nScore: "+flappyScore+"\nBest: "+best+"\nCoins: "+coins);
+showFlappy();
+}
+function animateFlappy(){
+if(!flappyOn)return;requestAnimationFrame(animateFlappy);
+wingTime+=flappyStarted?.48:.18;
+wingL.rotation.z=Math.sin(wingTime)*.85;
+wingR.rotation.z=-Math.sin(wingTime)*.85;
+if(flappyStarted){
+birdVel-=.0105;birdY+=birdVel;
+bird.rotation.z=Math.max(-.75,Math.min(.55,birdVel*3.2));
+if(birdY<-1.05||birdY>7.4){gameOverFlappy();return}
+pipes.forEach(p=>{
+p.position.x-=.075;
+if(!p.userData.passed&&p.position.x<bird.position.x-.75){
+p.userData.passed=true;flappyScore++;coins+=5;
+fScore.textContent=flappyScore;fCoinHud.textContent=coins;saveCars();beep(900);}
+if(Math.abs(p.position.x-bird.position.x)<.92&&Math.abs(birdY-p.userData.gapY)>1.02){gameOverFlappy()}
+if(p.position.x<-8){p.position.x+=31;let gapY=1.5+Math.random()*2.6;
+p.userData.gapY=gapY;p.userData.passed=false;
+p.position.y=gapY-2.8;}});
+fCoins.forEach(c=>{c.position.x-=.075;c.rotation.z+=.08;
+if(Math.abs(c.position.x-bird.position.x)<.75&&Math.abs(c.position.y-birdY)<.75){
+coins+=25;flappyScore+=2;fScore.textContent=flappyScore;fCoinHud.textContent=coins;saveCars();beep(1100);c.position.x+=31;}
+if(c.position.x<-8)c.position.x+=31;});
+}else{
+birdY=2.4+Math.sin(wingTime*.45)*.18;
+bird.rotation.z=Math.sin(wingTime*.45)*.08;
+}
+bird.position.y=birdY;
+fClouds.forEach(c=>{c.position.x-=.018;if(c.position.x<-19)c.position.x=19});
+fTrees.forEach(t=>{t.position.x-=flappyStarted?.075:.025;if(t.position.x<-17)t.position.x=17});
+fRenderer.render(fScene,fCamera);
+}
+let playBeforeFlappy=playGame;
+playGame=function(name){
+if(name=="Flappy Bird 3D"){beep(650);showFlappy()}
+else playBeforeFlappy(name);
+};
+</script>
+                  
