@@ -1926,3 +1926,201 @@ if(name=="Alien Attack 3D"){beep(700);showAlien()}
 else playBeforeAlien(name);
 };
 </script>
+<style>
+#penaltyBox{padding:0;background:#000;z-index:99}
+#penaltyBox .box{max-width:none;width:100%;height:100%;margin:0;border-radius:0;padding:0;position:relative;overflow:hidden;background:#7ec8ff}
+#penaltyGame{position:absolute;inset:0}#penaltyGame canvas{width:100%!important;height:100%!important;display:block}
+.penBtn{position:absolute;z-index:7;width:64px;height:64px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 30%,#7dff8a,#087a2e);color:#fff;font-size:30px;font-weight:900;touch-action:none;box-shadow:0 7px 18px #0008}
+#penUp{left:54px;bottom:164px}#penLeft{left:12px;bottom:88px}
+#penRight{left:96px;bottom:88px}#penDown{left:54px;bottom:12px}
+#penShoot{position:absolute;right:16px;bottom:26px;z-index:7;width:108px;height:108px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 30%,#ffb199,#d40000);color:#fff;font-size:18px;font-weight:900;touch-action:none;box-shadow:0 7px 18px #000a}
+#penaltyStart{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:104px;background:rgba(0,60,20,.24);color:#fff;text-align:center}
+#penaltyStart h1{font-size:42px;font-style:italic;color:#b6ff00;text-shadow:4px 4px #003d16;margin:8px}
+#penMessage{position:absolute;top:150px;left:0;right:0;z-index:6;text-align:center;font-size:42px;font-weight:900;color:#ffd400;text-shadow:4px 4px #000;pointer-events:none}
+</style>
+<div class="modal" id="penaltyBox"><div class="box" id="penaltyInner"></div></div>
+<script>
+let penOn=false,penStarted=false,penScene,penCamera,penRenderer,penBall,keeper,penTarget;
+let aimPX=0,aimPY=2.2,penMoveX=0,penMoveY=0,penState="aim",penT=0;
+let penRound=1,penGoals=0,keeperX=0,keeperY=1.35,keeperTargetX=0,keeperTargetY=1.35;
+function makeKeeper(){
+let k=new THREE.Group(),skin=M(0x8d5524,.75,0),shirt=M(0xffd400,.65,0),shorts=M(0x111111,.7,0);
+S(k,.34,0,2.15,0,skin);
+B(k,.72,.28,.38,0,2.48,0,M(0x111111,.85,0));
+B(k,.82,1.0,.45,0,1.45,0,shirt);
+B(k,.78,.55,.48,0,.78,0,shorts);
+[-1,1].forEach(side=>{
+let arm=B(k,.24,1.05,.24,side*.62,1.45,0,shirt,0,0,side*-.55);
+S(k,.24,side*1.02,.98,0,M(0xffffff,.6,0));
+B(k,.30,.85,.30,side*.28,.28,0,skin,0,0,side*.12);
+B(k,.38,.18,.62,side*.34,-.12,.12,M(0xff3355,.55,0));});
+return k;
+}
+function makeFootball(){
+let ball=S(new THREE.Group(),.42,0,0,0,M(0xffffff,.45,0));
+let g=ball.parent;
+[[-.25,.25,.30],[.28,.18,.28],[0,-.30,.30],[-.34,-.12,-.22],[.34,-.15,-.22]].forEach(p=>{
+S(g,.15,p[0],p[1],p[2],M(0x111111,.55,0));});
+return g;
+}
+function showPenalty(){
+openBox("penaltyBox");penOn=true;penStarted=false;
+aimPX=0;aimPY=2.2;penMoveX=0;penMoveY=0;penState="aim";penT=0;
+penRound=1;penGoals=0;keeperX=0;keeperY=1.35;
+penaltyInner.innerHTML=`
+<div id="penaltyGame"></div>
+<button class="flappyBack" onclick="closePenalty()">← Games</button>
+<div class="flappyCoins">🪙 <span id="penCoinHud">${coins}</span></div>
+<div class="spaceHud"><div class="spaceScore" id="penScoreHud">0/5</div>
+<div id="penInfo" style="font-size:22px;font-weight:900;text-shadow:2px 2px #000">Round 1 • Aim and shoot</div></div>
+<div id="penMessage"></div>
+<button class="penBtn" id="penUp">▲</button>
+<button class="penBtn" id="penLeft">‹</button>
+<button class="penBtn" id="penRight">›</button>
+<button class="penBtn" id="penDown">▼</button>
+<button id="penShoot">⚽<br>SHOOT</button>
+<div id="penaltyStart">
+<div style="font-size:72px">⚽</div>
+<h1>PENALTY KICK 3D</h1>
+<p style="font-size:19px;font-weight:bold">Aim inside the goal.<br>Beat the goalkeeper in 5 rounds.</p>
+<button class="bigPlay" onclick="beginPenalty()">▶ PLAY</button>
+<p>Built by Daniel Atta Kesse</p>
+</div>`;
+penScene=new THREE.Scene();penScene.background=new THREE.Color(0x7ec8ff);
+penScene.fog=new THREE.Fog(0x9fd8ff,35,95);
+penCamera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.1,160);
+penCamera.position.set(0,4.6,13);penCamera.lookAt(0,1.8,-10);
+penRenderer=new THREE.WebGLRenderer({antialias:true});penRenderer.setSize(innerWidth,innerHeight);
+penRenderer.shadowMap.enabled=true;penRenderer.shadowMap.type=THREE.PCFSoftShadowMap;
+penRenderer.outputEncoding=THREE.sRGBEncoding;penRenderer.toneMapping=THREE.ACESFilmicToneMapping;
+penaltyGame.appendChild(penRenderer.domElement);
+penScene.add(new THREE.HemisphereLight(0xcdefff,0x2e7d32,.92));
+let sun=new THREE.DirectionalLight(0xffffff,1.35);sun.position.set(10,18,10);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);penScene.add(sun);
+let cv=document.createElement("canvas");cv.width=cv.height=256;let ctx=cv.getContext("2d");
+for(let i=0;i<8;i++){ctx.fillStyle=i%2?"#35b558":"#2da34d";ctx.fillRect(i*32,0,32,256)}
+let grassTex=new THREE.CanvasTexture(cv);grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping;grassTex.repeat.set(6,8);
+let grass=new THREE.Mesh(new THREE.PlaneGeometry(70,80),new THREE.MeshStandardMaterial({map:grassTex,roughness:1}));
+grass.rotation.x=-Math.PI/2;grass.position.z=-18;grass.receiveShadow=true;penScene.add(grass);
+B(penScene,13,.06,.22,0,.04,-7.5,M(0xffffff,.6,0));
+B(penScene,.22,.06,8,-6.5,.04,-3.5,M(0xffffff,.6,0));
+B(penScene,.22,.06,8,6.5,.04,-3.5,M(0xffffff,.6,0));
+S(penScene,.22,0,.06,2.5,M(0xffffff,.6,0),1,.18,1);
+let postM=M(0xffffff,.35,.25);
+[-4.6,4.6].forEach(x=>{
+let post=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,4.4,18),postM);
+post.position.set(x,2.2,-11);post.castShadow=true;penScene.add(post);});
+let bar=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,9.45,18),postM);
+bar.rotation.z=Math.PI/2;bar.position.set(0,4.4,-11);bar.castShadow=true;penScene.add(bar);
+let netTex=canvasTexture("#ffffff",["#d7e6ff","#8fb8ff"]);netTex.repeat.set(22,10);
+let net=new THREE.Mesh(new THREE.PlaneGeometry(9.2,4.4),
+new THREE.MeshStandardMaterial({map:netTex,transparent:true,opacity:.42,side:THREE.DoubleSide}));
+net.position.set(0,2.2,-12.1);penScene.add(net);
+[-4.6,4.6].forEach(x=>{
+let sideNet=new THREE.Mesh(new THREE.PlaneGeometry(1.1,4.4),
+new THREE.MeshStandardMaterial({map:netTex,transparent:true,opacity:.35,side:THREE.DoubleSide}));
+sideNet.rotation.y=Math.PI/2;sideNet.position.set(x,2.2,-11.55);penScene.add(sideNet);});
+for(let row=0;row<5;row++){
+B(penScene,34,.75,1.4,0,3.2+row*.82,-20-row*1.35,M(row%2?0x145cff:0x0d47a1,.8,0));
+for(let i=0;i<34;i++){
+S(penScene,.27,-15.5+i*.94,3.95+row*.82,-19.7-row*1.35,
+M([0xffcc99,0x8d5524,0xffb3ba,0xbae1ff,0xffffba][(i+row)%5],.75,0));}}
+[-13,13].forEach(x=>{
+B(penScene,.28,10,.28,x,5,-18,M(0x39424e,.4,.7));
+B(penScene,2.6,1.3,.3,x,10.3,-18,M(0x222831,.5,.5));
+for(let i=0;i<6;i++)S(penScene,.24,x-.85+(i%3)*.85,10.05+Math.floor(i/3)*.55,-17.8,
+new THREE.MeshBasicMaterial({color:0xfff6c9}));});
+let oldScene=scene;scene=penScene;
+for(let i=0;i<8;i++){
+let before=scenery.length;
+makeTree(i%2?-11:11,-4-i*3,i%2==0);scenery.splice(before,1);}
+scene=oldScene;
+keeper=makeKeeper();keeper.position.set(0,.15,-10.55);penScene.add(keeper);
+penBall=makeFootball();penBall.position.set(0,.45,2.5);penScene.add(penBall);
+penTarget=new THREE.Group();
+let ring=new THREE.Mesh(new THREE.TorusGeometry(.52,.055,10,40),new THREE.MeshBasicMaterial({color:0xff3355}));
+penTarget.add(ring);
+B(penTarget,1.4,.07,.07,0,0,0,new THREE.MeshBasicMaterial({color:0xff3355}));
+B(penTarget,.07,1.4,.07,0,0,0,new THREE.MeshBasicMaterial({color:0xff3355}));
+penTarget.position.set(aimPX,aimPY,-10.8);penScene.add(penTarget);
+function holdPen(id,x,y){let b=document.getElementById(id);
+b.addEventListener("pointerdown",e=>{e.preventDefault();penMoveX=x;penMoveY=y});
+b.addEventListener("pointerup",()=>{penMoveX=0;penMoveY=0});
+b.addEventListener("pointerleave",()=>{penMoveX=0;penMoveY=0})}
+holdPen("penLeft",-1,0);holdPen("penRight",1,0);
+holdPen("penUp",0,1);holdPen("penDown",0,-1);
+document.getElementById("penShoot").addEventListener("pointerdown",e=>{e.preventDefault();shootPenalty()});
+penaltyGame.addEventListener("pointermove",e=>{
+if(!penStarted||penState!="aim")return;
+aimPX=Math.max(-5.6,Math.min(5.6,(e.clientX/innerWidth-.5)*12));
+aimPY=Math.max(.35,Math.min(5.2,(1-e.clientY/innerHeight)*6.2));});
+animatePenalty();
+}
+function beginPenalty(){document.getElementById("penaltyStart").style.display="none";penStarted=true;beep(700)}
+function closePenalty(){penOn=false;penStarted=false;closeBox("penaltyBox")}
+function shootPenalty(){
+if(!penStarted||penState!="aim")return;
+penState="shooting";penT=0;beep(520);
+keeperTargetX=[-3.1,-1.5,0,1.5,3.1][Math.floor(Math.random()*5)];
+keeperTargetY=[.8,1.5,2.6,3.4][Math.floor(Math.random()*4)];
+document.getElementById("penMessage").textContent="";
+}
+function finishPenalty(){
+let inside=Math.abs(aimPX)<4.45&&aimPY<4.25&&aimPY>.25;
+let saved=inside&&Math.hypot(aimPX-keeperTargetX,aimPY-keeperTargetY)<1.35;
+let msg=document.getElementById("penMessage");
+if(inside&&!saved){
+penGoals++;coins+=60;msg.textContent="⚽ GOAL!";beep(1100);
+}else if(saved){msg.textContent="🧤 SAVED!";beep(220)}
+else{msg.textContent="❌ MISSED!";beep(160)}
+penScoreHud.textContent=penGoals+"/5";penCoinHud.textContent=coins;saveCars();
+penState="result";
+setTimeout(()=>{
+if(penRound>=5){
+penStarted=false;
+let bonus=penGoals==5?300:penGoals>=3?150:50;
+coins+=bonus;saveCars();
+alert("🏆 Full Time!\nGoals: "+penGoals+"/5\nBonus: 🪙 "+bonus+"\nCoins: "+coins);
+showPenalty();return;}
+penRound++;penState="aim";penT=0;
+keeperX=0;keeperY=1.35;keeper.rotation.z=0;
+penBall.position.set(0,.45,2.5);
+msg.textContent="";
+document.getElementById("penInfo").textContent="Round "+penRound+" • Aim and shoot";
+},1500);
+}
+function animatePenalty(){
+if(!penOn)return;requestAnimationFrame(animatePenalty);
+if(penStarted&&penState=="aim"){
+aimPX=Math.max(-5.6,Math.min(5.6,aimPX+penMoveX*.11));
+aimPY=Math.max(.35,Math.min(5.2,aimPY+penMoveY*.09));
+keeperX=Math.sin(Date.now()*.004)*.55;
+keeper.position.set(keeperX,.15+Math.abs(Math.sin(Date.now()*.008))*.08,-10.55);
+keeper.rotation.z=Math.sin(Date.now()*.004)*.06;
+}
+if(penState=="shooting"){
+penT+=.045;
+let t=Math.min(1,penT);
+penBall.position.x=aimPX*t;
+penBall.position.y=.45+(aimPY-.45)*t+Math.sin(t*Math.PI)*.35;
+penBall.position.z=2.5+(-11.15-2.5)*t;
+penBall.rotation.x-=0.35;penBall.rotation.z-=aimPX*.025;
+keeperX+=(keeperTargetX-keeperX)*.14;
+keeperY+=(keeperTargetY-keeperY)*.14;
+keeper.position.set(keeperX,Math.max(.15,keeperY-1.2),-10.55);
+keeper.rotation.z=-keeperTargetX*.22;
+if(t>=1)finishPenalty();
+}
+penTarget.position.set(aimPX,aimPY,-10.8);
+penTarget.visible=penStarted&&penState=="aim";
+penTarget.rotation.z+=.03;
+penCamera.position.x=aimPX*.12;
+penCamera.lookAt(aimPX*.2,1.8,-10);
+penRenderer.render(penScene,penCamera);
+}
+let playBeforePenalty=playGame;
+playGame=function(name){
+if(name=="Penalty Kick 3D"){beep(700);showPenalty()}
+else playBeforePenalty(name);
+};
+</script>
