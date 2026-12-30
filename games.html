@@ -1719,3 +1719,210 @@ wheel.addEventListener("pointerup",releaseWheel);
 wheel.addEventListener("pointercancel",releaseWheel);
 };
 </script>
+<style>
+#alienBox{padding:0;background:#000;z-index:99}
+#alienBox .box{max-width:none;width:100%;height:100%;margin:0;border-radius:0;padding:0;position:relative;overflow:hidden;background:#071a3d}
+#alienGame{position:absolute;inset:0}#alienGame canvas{width:100%!important;height:100%!important;display:block}
+.alienBtn{position:absolute;z-index:7;width:68px;height:68px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 30%,#8dff9e,#087a2e);color:#fff;font-size:32px;font-weight:900;touch-action:none;box-shadow:0 7px 18px #000a}
+#alLeft{left:14px;bottom:92px}#alRight{left:94px;bottom:92px}
+#alUp{left:54px;bottom:172px}#alDown{left:54px;bottom:14px}
+#alFire{position:absolute;right:16px;bottom:26px;z-index:7;width:104px;height:104px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 30%,#ffb199,#d40000);color:#fff;font-size:17px;font-weight:900;touch-action:none;box-shadow:0 7px 18px #000a}
+#alienStart{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:104px;background:rgba(0,30,20,.28);color:#fff;text-align:center}
+#alienStart h1{font-size:42px;font-style:italic;color:#8dff9e;text-shadow:4px 4px #003d16;margin:8px}
+</style>
+<div class="modal" id="alienBox"><div class="box" id="alienInner"></div></div>
+<script>
+let alOn=false,alStarted=false,alScene,alCamera,alRenderer,cannon,cannonBarrel,crosshair;
+let aimX=0,aimY=4,alMoveX=0,alMoveY=0,alScore=0,alLives=3,alWave=1,alFireHeld=false,alLastShot=0;
+let saucers=[],alLasers=[],alCoins=[];
+function makeSaucer(z){
+let a=new THREE.Group();
+let disc=new THREE.Mesh(new THREE.CylinderGeometry(1.25,.82,.48,30),M(0x9aa7ba,.22,.85));
+disc.castShadow=true;a.add(disc);
+S(a,.68,0,.40,0,new THREE.MeshStandardMaterial({color:0x7dff8a,roughness:.12,metalness:.3,transparent:true,opacity:.9}),1,.74,1);
+S(a,.36,0,.58,0,M(0x35c94f,.5,0));
+[-.25,.25].forEach(x=>S(a,.08,x,.68,.32,M(0x111111,.3,0)));
+for(let i=0;i<10;i++){
+let ang=i*Math.PI/5;
+S(a,.13,Math.cos(ang)*1.08,-.14,Math.sin(ang)*1.08,
+new THREE.MeshBasicMaterial({color:i%2?0xff3355:0xffd400}));}
+let beam=new THREE.Mesh(new THREE.ConeGeometry(.72,2.4,24),
+new THREE.MeshBasicMaterial({color:0x8dff9e,transparent:true,opacity:.28}));
+beam.position.y=-1.45;a.add(beam);
+a.position.set(-5+Math.random()*10,2.5+Math.random()*4.5,z);
+a.userData={hp:2,speed:.075+Math.random()*.045+alWave*.008,wobble:Math.random()*6};
+alScene.add(a);saucers.push(a);
+}
+function makeCannon(){
+let c=new THREE.Group();
+let base=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.3,.75,24),M(0x39424e,.4,.7));
+base.position.y=.38;base.castShadow=true;c.add(base);
+S(c,.72,0,.95,0,M(0x18b84b,.35,.45),1,.78,1);
+cannonBarrel=new THREE.Group();
+let barrel=new THREE.Mesh(new THREE.CylinderGeometry(.20,.27,2.3,20),M(0x222831,.3,.8));
+barrel.rotation.x=Math.PI/2;barrel.position.z=-1.15;barrel.castShadow=true;cannonBarrel.add(barrel);
+let tip=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.42,20),M(0xffd400,.3,.6));
+tip.rotation.x=Math.PI/2;tip.position.z=-2.3;cannonBarrel.add(tip);
+cannonBarrel.position.set(0,1.05,0);c.add(cannonBarrel);
+[-1,1].forEach(side=>{
+let wheel=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.28,24),M(0x111111,.85,0));
+wheel.rotation.z=Math.PI/2;wheel.position.set(side*1.05,.48,.25);c.add(wheel);});
+return c;
+}
+function showAlien(){
+openBox("alienBox");alOn=true;alStarted=false;
+aimX=0;aimY=4;alMoveX=0;alMoveY=0;alScore=0;alLives=3;alWave=1;alFireHeld=false;
+saucers=[];alLasers=[];alCoins=[];
+alienInner.innerHTML=`
+<div id="alienGame"></div>
+<button class="flappyBack" onclick="closeAlien()">← Games</button>
+<div class="flappyCoins">🪙 <span id="alCoinHud">${coins}</span></div>
+<div class="spaceHud"><div class="spaceScore" id="alScoreHud">0</div>
+<div id="alInfo" style="font-size:23px;font-weight:900;text-shadow:2px 2px #000">❤️❤️❤️ • Wave 1</div></div>
+<button class="alienBtn" id="alUp">▲</button>
+<button class="alienBtn" id="alLeft">‹</button>
+<button class="alienBtn" id="alRight">›</button>
+<button class="alienBtn" id="alDown">▼</button>
+<button id="alFire">🔥<br>FIRE</button>
+<div id="alienStart">
+<div style="font-size:72px">👾</div>
+<h1>ALIEN ATTACK 3D</h1>
+<p style="font-size:19px;font-weight:bold">Aim the cannon at the flying saucers.<br>Do not let them reach the city.</p>
+<button class="bigPlay" onclick="beginAlien()">▶ PLAY</button>
+<p>Built by Daniel Atta Kesse</p>
+</div>`;
+alScene=new THREE.Scene();alScene.background=new THREE.Color(0x071a3d);
+alScene.fog=new THREE.Fog(0x0b2a66,34,105);
+alCamera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,180);
+alCamera.position.set(0,5.2,13);alCamera.lookAt(0,3.2,-18);
+alRenderer=new THREE.WebGLRenderer({antialias:true});alRenderer.setSize(innerWidth,innerHeight);
+alRenderer.shadowMap.enabled=true;alRenderer.shadowMap.type=THREE.PCFSoftShadowMap;
+alRenderer.outputEncoding=THREE.sRGBEncoding;alRenderer.toneMapping=THREE.ACESFilmicToneMapping;
+alienGame.appendChild(alRenderer.domElement);
+alScene.add(new THREE.HemisphereLight(0xcdefff,0x102a33,.95));
+let moon=new THREE.DirectionalLight(0xffffff,1.25);moon.position.set(8,16,8);moon.castShadow=true;alScene.add(moon);
+S(alScene,2.2,14,13,-62,new THREE.MeshBasicMaterial({color:0xfff6c9}));
+let starGeo=new THREE.BufferGeometry(),pos=[];
+for(let i=0;i<650;i++)pos.push(-45+Math.random()*90,4+Math.random()*30,-35-Math.random()*80);
+starGeo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+alScene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffffff,size:.15})));
+let groundTex=canvasTexture("#26324a",["#182238","#3a4a6b","#53698f"]);groundTex.repeat.set(12,18);
+let ground=new THREE.Mesh(new THREE.PlaneGeometry(80,120),new THREE.MeshStandardMaterial({map:groundTex,roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.position.z=-35;ground.receiveShadow=true;alScene.add(ground);
+let oldScene=scene;scene=alScene;
+for(let i=0;i<9;i++){
+let before=scenery.length;
+let oldTrScene=typeof trScene!=="undefined"?trScene:null;
+makeTree(-8.5-Math.random()*3,-8-i*8,i%2==0);scenery.splice(before,1);
+before=scenery.length;
+makeTree(8.5+Math.random()*3,-12-i*8,i%2==1);scenery.splice(before,1);}
+scene=oldScene;
+const colors=[0xffcdd2,0xbbdefb,0xffe0b2,0xd1c4e9,0xc8e6c9,0xfff9c4];
+for(let i=0;i<8;i++){
+[-13,13].forEach((x,side)=>{
+let h=5+Math.random()*7,b=new THREE.Group();
+B(b,4.4,h,4.4,0,h/2,0,M(colors[(i+side)%6],.82,0));
+B(b,4.75,.35,4.75,0,h+.16,0,M(0x39424e,.8,0));
+for(let floor=0;floor<Math.floor(h/1.15);floor++)for(let col=0;col<3;col++)
+B(b,.62,.72,.07,-1.25+col*1.25,1+floor*1.15,x<0?2.24:-2.24,
+Math.random()<.55?new THREE.MeshBasicMaterial({color:0xffe89a}):M(0x9fd8ff,.25,.35));
+b.position.set(x,0,-12-i*10-side*4);alScene.add(b);});}
+cannon=makeCannon();cannon.position.set(0,0,4.5);alScene.add(cannon);
+crosshair=new THREE.Group();
+let ring=new THREE.Mesh(new THREE.TorusGeometry(.62,.055,10,40),new THREE.MeshBasicMaterial({color:0xff3355}));
+crosshair.add(ring);
+B(crosshair,1.65,.07,.07,0,0,0,new THREE.MeshBasicMaterial({color:0xff3355}));
+B(crosshair,.07,1.65,.07,0,0,0,new THREE.MeshBasicMaterial({color:0xff3355}));
+crosshair.position.set(aimX,aimY,-24);alScene.add(crosshair);
+for(let i=0;i<6;i++)makeSaucer(-42-i*13);
+function holdAlien(id,x,y){let b=document.getElementById(id);
+b.addEventListener("pointerdown",e=>{e.preventDefault();alMoveX=x;alMoveY=y});
+b.addEventListener("pointerup",()=>{alMoveX=0;alMoveY=0});
+b.addEventListener("pointerleave",()=>{alMoveX=0;alMoveY=0})}
+holdAlien("alLeft",-1,0);holdAlien("alRight",1,0);
+holdAlien("alUp",0,1);holdAlien("alDown",0,-1);
+let fire=document.getElementById("alFire");
+fire.addEventListener("pointerdown",e=>{e.preventDefault();alFireHeld=true;shootAlien()});
+fire.addEventListener("pointerup",()=>alFireHeld=false);
+fire.addEventListener("pointerleave",()=>alFireHeld=false);
+alienGame.addEventListener("pointermove",e=>{
+if(!alStarted)return;
+aimX=Math.max(-6.5,Math.min(6.5,(e.clientX/innerWidth-.5)*14));
+aimY=Math.max(1.2,Math.min(8.2,(1-e.clientY/innerHeight)*9));});
+animateAlien();
+}
+function beginAlien(){document.getElementById("alienStart").style.display="none";alStarted=true;beep(700)}
+function closeAlien(){alOn=false;alStarted=false;closeBox("alienBox")}
+function shootAlien(){
+if(!alStarted)return;
+let laser=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1.7,10),
+new THREE.MeshBasicMaterial({color:0x53ff7a}));
+laser.rotation.x=Math.PI/2;
+laser.position.set(aimX*.25,1.15+(aimY-1.15)*.12,2.2);
+laser.userData={tx:aimX,ty:aimY};
+alScene.add(laser);alLasers.push(laser);beep(980);
+}
+function updateAlienInfo(){
+document.getElementById("alInfo").textContent="❤️".repeat(Math.max(0,alLives))+" • Wave "+alWave;
+}
+function hurtCity(){
+alLives--;updateAlienInfo();beep(120);
+if(alLives<=0){
+alStarted=false;
+let best=+localStorage.getItem("pzAlienBest")||0;
+if(alScore>best){best=alScore;localStorage.setItem("pzAlienBest",best)}
+alert("👾 Game Over!\nScore: "+alScore+"\nBest: "+best+"\nCoins: "+coins);
+showAlien();}
+}
+function animateAlien(){
+if(!alOn)return;requestAnimationFrame(animateAlien);
+if(alStarted){
+aimX=Math.max(-6.5,Math.min(6.5,aimX+alMoveX*.16));
+aimY=Math.max(1.2,Math.min(8.2,aimY+alMoveY*.14));
+if(alFireHeld&&Date.now()-alLastShot>260){alLastShot=Date.now();shootAlien()}
+alLasers.forEach(l=>{
+l.position.z-=.95;
+l.position.x+=(l.userData.tx-l.position.x)*.055;
+l.position.y+=(l.userData.ty-l.position.y)*.055;});
+alLasers=alLasers.filter(l=>{
+if(l.position.z<-95){alScene.remove(l);return false}return true});
+saucers.forEach(a=>{
+a.position.z+=a.userData.speed;
+a.position.y+=Math.sin(Date.now()*.003+a.userData.wobble)*.008;
+a.rotation.y+=.025;
+alLasers.forEach(l=>{
+if(l.position.distanceTo(a.position)<1.45){
+a.userData.hp--;l.position.z=-100;beep(540);
+if(a.userData.hp<=0){
+alScore+=40;coins+=25;
+alScoreHud.textContent=alScore;alCoinHud.textContent=coins;saveCars();beep(920);
+let coin=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.09,28),
+new THREE.MeshStandardMaterial({color:0xffc400,roughness:.18,metalness:.85,emissive:0x664400}));
+coin.position.copy(a.position);alScene.add(coin);alCoins.push(coin);
+if(alScore>0&&alScore%320==0){alWave++;updateAlienInfo();beep(1150)}
+a.position.set(-5+Math.random()*10,2.5+Math.random()*4.5,-88-Math.random()*22);
+a.userData.hp=2;a.userData.speed=.075+Math.random()*.045+alWave*.008;}}});
+if(a.position.z>5){
+a.position.set(-5+Math.random()*10,2.5+Math.random()*4.5,-88-Math.random()*22);
+a.userData.hp=2;hurtCity();}});
+alCoins.forEach(c=>{c.rotation.y+=.09;c.position.z+=.22;c.position.y-=.025;
+if(c.position.z>4&&Math.abs(c.position.x-aimX)<2){
+coins+=25;alScore+=10;alScoreHud.textContent=alScore;alCoinHud.textContent=coins;saveCars();beep(1100);c.position.z=-120;}
+if(c.position.z>9)c.position.z=-120;});
+}else{
+aimX=Math.sin(Date.now()*.0015)*2.2;aimY=4+Math.cos(Date.now()*.0015)*.7;
+}
+crosshair.position.set(aimX,aimY,-24);
+crosshair.rotation.z+=.025;
+cannon.rotation.y=-aimX*.055;
+cannonBarrel.rotation.x=-(aimY-2.2)*.055;
+alCamera.position.x=aimX*.18;
+alCamera.lookAt(aimX*.35,3.2,-18);
+alRenderer.render(alScene,alCamera);
+}
+let playBeforeAlien=playGame;
+playGame=function(name){
+if(name=="Alien Attack 3D"){beep(700);showAlien()}
+else playBeforeAlien(name);
+};
+</script>
