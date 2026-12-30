@@ -1339,3 +1339,87 @@ if(name=="Ping Pong 3D"){beep(700);showPong()}
 else playBeforePong(name);
 };
   </script>
+<style>
+.pongBtn2{position:absolute;top:118px;z-index:7;width:72px;height:72px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 30%,#c9c9c9,#222);color:#fff;font-size:36px;font-weight:900;touch-action:none;box-shadow:0 7px 18px #000a;display:none}
+#pg2Left{left:16px}#pg2Right{right:16px}
+.modeBtn{border:3px solid #fff;border-radius:999px;color:#fff;font-size:20px;font-weight:900;padding:15px 26px;margin:7px;box-shadow:0 7px 18px #0008}
+</style>
+<script>
+let pgMode="computer",pgMove2=0;
+let showPongBefore2P=showPong;
+showPong=function(){
+showPongBefore2P();pgMode="computer";pgMove2=0;
+let left=document.createElement("button");
+left.className="pongBtn2";left.id="pg2Left";left.textContent="‹";
+let right=document.createElement("button");
+right.className="pongBtn2";right.id="pg2Right";right.textContent="›";
+spaceInner.appendChild(left);pongInner.appendChild(left);pongInner.appendChild(right);
+function hold2(btn,val){
+btn.addEventListener("pointerdown",e=>{e.preventDefault();pgMove2=val});
+btn.addEventListener("pointerup",()=>pgMove2=0);
+btn.addEventListener("pointerleave",()=>pgMove2=0);}
+hold2(left,-1);hold2(right,1);
+let start=document.getElementById("pongStart");
+let oldPlay=start.querySelector(".bigPlay");
+let modes=document.createElement("div");
+modes.innerHTML=`
+<button class="modeBtn" style="background:linear-gradient(180deg,#7dff8a,#07962e)" onclick="choosePongMode('computer')">🤖 VS COMPUTER</button><br>
+<button class="modeBtn" style="background:linear-gradient(180deg,#ff9ecf,#c4006b)" onclick="choosePongMode('two')">👥 2 PLAYERS</button>
+<p style="font-weight:bold">2 Players: Player 2 uses the top black buttons.<br>Player 1 uses the bottom blue buttons.</p>`;
+oldPlay.replaceWith(modes);
+};
+function choosePongMode(mode){
+pgMode=mode;
+document.getElementById("pg2Left").style.display=mode=="two"?"block":"none";
+document.getElementById("pg2Right").style.display=mode=="two"?"block":"none";
+document.querySelector(".pongHud div:last-child").textContent=
+mode=="two"?"PLAYER 1 vs PLAYER 2 • First to 7":"YOU vs COMPUTER • First to 7";
+beginPong();
+}
+pongPoint=function(playerWon){
+if(playerWon){pgPlayerScore++;coins+=30;beep(980)}
+else{pgAiScore++;if(pgMode=="two")coins+=30;beep(160)}
+pgScoreHud.textContent=pgPlayerScore+" - "+pgAiScore;
+pgCoinHud.textContent=coins;saveCars();
+if(pgPlayerScore>=7||pgAiScore>=7){
+pgStarted=false;
+let winner=pgMode=="two"?(pgPlayerScore>=7?"🏆 Player 1 wins!":"🏆 Player 2 wins!"):
+(pgPlayerScore>=7?"🏆 You win!":"🏓 Computer wins.");
+alert(winner+"\nScore: "+pgPlayerScore+" - "+pgAiScore+"\nCoins: "+coins);
+showPong();return;}
+resetPongBall(!playerWon);
+};
+animatePong=function(){
+if(!pgOn)return;requestAnimationFrame(animatePong);
+if(pgStarted){
+pgPlayerX=Math.max(-3.25,Math.min(3.25,pgPlayerX+pgMove*.17));
+if(pgMode=="two"){
+pgAiX=Math.max(-3.25,Math.min(3.25,pgAiX+pgMove2*.17));
+}else{
+let aiTarget=pgVZ<0?pgBallX+pgVX*18:0;
+pgAiX+=Math.max(-.085,Math.min(.085,aiTarget-pgAiX));
+pgAiX=Math.max(-3.25,Math.min(3.25,pgAiX));}
+pgBallX+=pgVX;pgBallZ+=pgVZ;pgBounce+=.16;
+if(pgBallX<-3.55||pgBallX>3.55){pgVX*=-1;pgBallX=Math.max(-3.55,Math.min(3.55,pgBallX));beep(520)}
+if(pgBallZ>5.75&&pgVZ>0){
+if(Math.abs(pgBallX-pgPlayerX)<1.05){
+pgVZ=-Math.abs(pgVZ)*1.025;pgVX+=(pgBallX-pgPlayerX)*.055;beep(820);
+}else if(pgBallZ>7.1)pongPoint(false);}
+if(pgBallZ<-5.75&&pgVZ<0){
+if(Math.abs(pgBallX-pgAiX)<1.05){
+pgVZ=Math.abs(pgVZ)*1.025;pgVX+=(pgBallX-pgAiX)*.045;beep(720);
+}else if(pgBallZ<-7.1)pongPoint(true);}
+}else{
+pgBallX=Math.sin(Date.now()*.002)*1.4;pgBallZ=Math.cos(Date.now()*.002)*2.2;
+}
+playerPaddle.position.x=pgPlayerX;
+playerPaddle.rotation.z=-pgMove*.18;
+aiPaddle.position.x=pgAiX;
+aiPaddle.rotation.z=pgMode=="two"?-pgMove2*.18:0;
+pongBall.position.set(pgBallX,.72+Math.abs(Math.sin(pgBounce))*.55,pgBallZ);
+pongBall.rotation.x+=pgVZ*1.6;pongBall.rotation.z-=pgVX*2;
+pgCamera.position.x=pgPlayerX*.28;
+pgCamera.lookAt(pgPlayerX*.35,.6,-2);
+pgRenderer.render(pgScene,pgCamera);
+};
+  </script>
