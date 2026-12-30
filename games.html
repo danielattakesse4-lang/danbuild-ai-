@@ -91,3 +91,115 @@ function moveCar(d){lane=Math.max(-1,Math.min(1,lane+d));beep(300)}
 function animateRacer(){if(!racerOn)return;requestAnimationFrame(animateRacer);car.position.x+=(lane*2-car.position.x)*.18;lines.forEach(l=>{l.position.z+=.35;if(l.position.z>6)l.position.z=-74});enemies.forEach(e=>{e.position.z+=.35;if(e.position.z>7){e.position.z=-70;e.position.x=[-2,0,2][Math.floor(Math.random()*3)];racerScore+=10;score.textContent=racerScore;beep(800)}if(Math.abs(e.position.z-car.position.z)<1.6&&Math.abs(e.position.x-car.position.x)<1){racerOn=false;beep(120);alert("💥 Crash! Score: "+racerScore)}});renderer.render(scene,camera)}
 function closeRacer(){racerOn=false;closeBox("racerBox")}
                                                              </script>
+<style>
+#racerBox{padding:0;background:#000;z-index:99}
+#racerBox .box{max-width:none;width:100%;height:100%;margin:0;border-radius:0;padding:10px;position:relative;overflow:hidden;background:linear-gradient(#1597ff,#bfeaff)}
+#racerGame{position:absolute;inset:0}
+#racerGame canvas{width:100%!important;height:100%!important}
+.hud{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;z-index:5;pointer-events:none}
+.badge{background:rgba(4,35,70,.88);border-radius:14px;padding:8px 12px;font-weight:bold}
+.logo{font-size:30px;font-weight:900;font-style:italic;color:#ffd400;text-shadow:2px 2px #003;text-align:center;line-height:.9}
+.logo span{color:#fff}
+.ctrl{position:absolute;z-index:6;border:3px solid #fff;color:#fff;font-weight:bold;border-radius:50%;width:78px;height:78px;font-size:34px;touch-action:none}
+#leftBtn{left:18px;bottom:24px;background:rgba(20,70,110,.9)}
+#rightBtn{left:112px;bottom:24px;background:rgba(20,70,110,.9)}
+#gasBtn{right:18px;bottom:118px;background:#18c94f;font-size:13px}
+#brakeBtn{right:18px;bottom:24px;background:#e92323;font-size:15px}
+#garage{position:absolute;inset:0;background:rgba(3,20,45,.96);z-index:10;padding:18px;overflow:auto;text-align:center}
+.carGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.carCard{background:#102a52;border-radius:18px;padding:14px}
+.carPic{font-size:58px;background:linear-gradient(135deg,#315cff,#9b30ff);border-radius:14px;padding:10px}
+</style>
+<script>
+let coins=+localStorage.getItem("pzCoins")||0;
+let owned=JSON.parse(localStorage.getItem("pzCars")||"[0]");
+let selectedCar=+localStorage.getItem("pzSelected")||0;
+let racerSpeed=.35,gasOn=false,brakeOn=false,steer=0;
+const carShop=[
+{name:"Red Racer",emoji:"🏎️",color:0xff2222,price:0,type:"sport"},
+{name:"Blue Sedan",emoji:"🚙",color:0x2266ff,price:300,type:"sedan"},
+{name:"Yellow Taxi",emoji:"🚕",color:0xffcc00,price:600,type:"taxi"},
+{name:"Green SUV",emoji:"🚙",color:0x18aa55,price:1000,type:"suv"},
+{name:"Purple Sports",emoji:"🏎️",color:0x8a2be2,price:1800,type:"sport"},
+{name:"Gold Supercar",emoji:"🏎️",color:0xffaa00,price:3000,type:"sport"},
+{name:"White Police",emoji:"🚓",color:0xffffff,price:2200,type:"police"},
+{name:"Black Truck",emoji:"🛻",color:0x222222,price:1500,type:"truck"}
+];
+function saveCars(){localStorage.setItem("pzCoins",coins);localStorage.setItem("pzCars",JSON.stringify(owned));localStorage.setItem("pzSelected",selectedCar)}
+function makeTypedCar(item){
+let c=makeCar(item.color);
+if(item.type=="suv"||item.type=="truck"){c.scale.set(1.15,1.35,1.1)}
+if(item.type=="sport"){c.scale.set(1.12,.82,1.12)}
+if(item.type=="taxi"||item.type=="police"){
+let sign=new THREE.Mesh(new THREE.BoxGeometry(.55,.22,.3),new THREE.MeshBasicMaterial({color:item.type=="taxi"?0xffffff:0x2266ff}));
+sign.position.set(0,1.18,.05);c.add(sign);
+}
+return c;
+}
+function showGarage(){
+openBox("racerBox");
+racerBox.querySelector(".box").innerHTML=`
+<div id="garage">
+<h1 style="font-size:34px">🏎️ CAR DODGE</h1>
+<p>🪙 Coins: <b>${coins}</b> • Earn coins by dodging cars</p>
+<div class="carGrid">${carShop.map((c,i)=>`
+<div class="carCard"><div class="carPic">${c.emoji}</div>
+<h3>${c.name}</h3><p>${c.price==0?"Free":"🪙 "+c.price}</p>
+<button class="play" onclick="buyCar(${i})">${selectedCar==i?"✅ Selected":owned.includes(i)?"Select":"Buy"}</button></div>`).join("")}
+</div>
+<button class="play" style="font-size:20px;padding:16px" onclick="startRacer()">▶ PLAY</button>
+<button class="play" onclick="closeRacer()">Close</button>
+<p>Built by Daniel Atta Kesse</p></div>`;
+}
+function buyCar(i){
+if(owned.includes(i)){selectedCar=i}
+else if(coins>=carShop[i].price){coins-=carShop[i].price;owned.push(i);selectedCar=i;beep(900)}
+else{alert("Not enough coins. Dodge more cars to earn coins.");return}
+saveCars();showGarage();
+}
+playGame=function(n){beep(600);if(n=="Turbo Racer 3D")showGarage();else if(n=="Piano Tiles")openBox("pianoBox");else alert(n+" is coming in the next part")};
+
+let oldStart=startRacer;
+startRacer=function(){
+racerBox.querySelector(".box").innerHTML=`
+<div id="racerGame"></div>
+<div class="hud">
+<div><div class="badge">🏆 <span id="score">0</span></div><div class="badge" style="margin-top:6px">⭐ x3 &nbsp; 🪙 <span id="coinHud">${coins}</span></div></div>
+<div class="logo">CAR<br><span>DODGE 🏁</span></div>
+<div class="badge" style="text-align:center">SPEED<br><span id="speedHud" style="font-size:30px">120</span> km/h<br>🟦🟩🟨🟧🟥</div>
+</div>
+<button class="ctrl" id="leftBtn">‹</button>
+<button class="ctrl" id="rightBtn">›</button>
+<button class="ctrl" id="gasBtn">▲<br>ACCELERATE</button>
+<button class="ctrl" id="brakeBtn">⬢<br>BRAKE</button>
+<button onclick="showGarage()" style="position:absolute;top:92px;right:12px;z-index:7;background:rgba(4,35,70,.9);color:#fff;border:0;border-radius:12px;padding:10px;font-weight:bold">🚗 Garage</button>
+<button onclick="closeRacer()" style="position:absolute;top:92px;left:12px;z-index:7;background:rgba(4,35,70,.9);color:#fff;border:0;border-radius:12px;padding:10px;font-weight:bold">✕ Close</button>`;
+oldStart();
+car=makeTypedCar(carShop[selectedCar]);car.position.set(0,0,2);scene.add(car);
+racerSpeed=.35;
+function hold(id,on,off){let b=document.getElementById(id);b.addEventListener("pointerdown",e=>{e.preventDefault();on()});b.addEventListener("pointerup",off);b.addEventListener("pointerleave",off)}
+hold("leftBtn",()=>steer=-1,()=>steer=0);
+hold("rightBtn",()=>steer=1,()=>steer=0);
+hold("gasBtn",()=>gasOn=true,()=>gasOn=false);
+hold("brakeBtn",()=>brakeOn=true,()=>brakeOn=false);
+};
+animateRacer=function(){
+if(!racerOn)return;requestAnimationFrame(animateRacer);
+if(gasOn)racerSpeed=Math.min(.78,racerSpeed+.008);
+else if(brakeOn)racerSpeed=Math.max(.12,racerSpeed-.014);
+else racerSpeed+=(.35-racerSpeed)*.01;
+speedHud.textContent=Math.round(racerSpeed*300);
+car.position.x=Math.max(-2.7,Math.min(2.7,car.position.x+steer*.11));
+car.rotation.z=-steer*.08;
+lines.forEach(l=>{l.position.z+=racerSpeed;if(l.position.z>7)l.position.z=-89});
+scenery.forEach(s=>{s.position.z+=racerSpeed;if(s.position.z>10)s.position.z-=95});
+enemies.forEach(e=>{e.position.z+=racerSpeed;
+if(e.position.z>8){e.position.z=-75;e.position.x=[-2,0,2][Math.floor(Math.random()*3)];racerScore+=10;coins+=10;score.textContent=racerScore;coinHud.textContent=coins;saveCars();beep(800)}
+if(Math.abs(e.position.z-car.position.z)<1.8&&Math.abs(e.position.x-car.position.x)<1.05){racerOn=false;beep(120);alert("💥 Crash! Score: "+racerScore+" • Coins: "+coins);showGarage()}});
+renderer.render(scene,camera);
+};
+spawnEnemy=function(z){
+let item=carShop[Math.floor(Math.random()*carShop.length)];
+let e=makeTypedCar(item);e.position.set([-2,0,2][Math.floor(Math.random()*3)],0,z);scene.add(e);enemies.push(e);
+};
+</script>
