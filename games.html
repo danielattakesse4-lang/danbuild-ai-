@@ -1059,3 +1059,139 @@ if(name=="Snake Classic"){beep(650);showSnake()}
 else playBeforeSnake(name);
 };
   </script>
+<style>
+#brickBox{padding:0;background:#000;z-index:99}
+#brickBox .box{max-width:none;width:100%;height:100%;margin:0;border-radius:0;padding:0;position:relative;overflow:hidden;background:#16003d}
+#brickGame{position:absolute;inset:0}#brickGame canvas{width:100%!important;height:100%!important;display:block}
+.brickHud{position:absolute;top:14px;left:0;right:0;z-index:5;text-align:center;color:#fff;pointer-events:none}
+.brickScore{font-size:52px;font-weight:900;text-shadow:4px 4px #000;line-height:1}
+.brickBtn{position:absolute;bottom:24px;z-index:7;width:86px;height:86px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 30%,#ff9ecf,#c4006b);color:#fff;font-size:40px;font-weight:900;touch-action:none;box-shadow:0 7px 18px #000a}
+#brLeft{left:18px}#brRight{right:18px}
+#brickStart{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:104px;background:rgba(20,0,70,.30);color:#fff;text-align:center}
+#brickStart h1{font-size:42px;font-style:italic;color:#ffd400;text-shadow:4px 4px #6b003d;margin:8px}
+</style>
+<div class="modal" id="brickBox"><div class="box" id="brickInner"></div></div>
+<script>
+let brOn=false,brStarted=false,brScene,brCamera,brRenderer,paddle,brBall;
+let paddleX=0,ballX=0,ballY=-4.2,ballVX=.075,ballVY=.11,brMove=0;
+let bricks=[],brScore=0,brLives=3,brLevel=1;
+const brickColors=[0xff3355,0xff8a00,0xffd400,0x18c94f,0x19b6ff,0x8a2be2];
+function makeBricks(){
+bricks.forEach(b=>brScene.remove(b));bricks=[];
+for(let row=0;row<6;row++)for(let col=0;col<7;col++){
+if(brLevel>1&&(row+col+brLevel)%7==0)continue;
+let brick=B(brScene,1.08,.52,.72,-3.9+col*1.3,5.6-row*.72,0,M(brickColors[row],.32,.18));
+B(brick,.92,.10,.76,0,.20,0,M(0xffffff,.35,.1));
+brick.userData={alive:true,hp:row<2&&brLevel>1?2:1};
+bricks.push(brick);}
+}
+function showBrick(){
+openBox("brickBox");brOn=true;brStarted=false;
+paddleX=0;ballX=0;ballY=-4.2;ballVX=.075;ballVY=.11;brMove=0;
+brScore=0;brLives=3;brLevel=1;bricks=[];
+brickInner.innerHTML=`
+<div id="brickGame"></div>
+<button class="flappyBack" onclick="closeBrick()">← Games</button>
+<div class="flappyCoins">🪙 <span id="brCoinHud">${coins}</span></div>
+<div class="brickHud"><div class="brickScore" id="brScoreHud">0</div>
+<div id="brInfo" style="font-size:22px;font-weight:900;text-shadow:2px 2px #000">❤️❤️❤️ • Level 1</div></div>
+<button class="brickBtn" id="brLeft">‹</button>
+<button class="brickBtn" id="brRight">›</button>
+<div id="brickStart">
+<div style="font-size:72px">🧱</div>
+<h1>BRICK BREAKER 3D</h1>
+<p style="font-size:19px;font-weight:bold">Move the paddle, bounce the ball,<br>and break every brick.</p>
+<button class="bigPlay" onclick="beginBrick()">▶ PLAY</button>
+<p>Built by Daniel Atta Kesse</p>
+</div>`;
+brScene=new THREE.Scene();brScene.background=new THREE.Color(0x16003d);
+brScene.fog=new THREE.Fog(0x2b006b,22,55);
+brCamera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,120);
+brCamera.position.set(0,.4,15.5);brCamera.lookAt(0,.2,0);
+brRenderer=new THREE.WebGLRenderer({antialias:true});brRenderer.setSize(innerWidth,innerHeight);
+brRenderer.shadowMap.enabled=true;brRenderer.outputEncoding=THREE.sRGBEncoding;
+brRenderer.toneMapping=THREE.ACESFilmicToneMapping;
+brickGame.appendChild(brRenderer.domElement);
+brScene.add(new THREE.HemisphereLight(0xcdefff,0x330066,.95));
+let sun=new THREE.DirectionalLight(0xffffff,1.35);sun.position.set(6,12,10);sun.castShadow=true;brScene.add(sun);
+let backTex=canvasTexture("#24105e",["#3b1685","#12003d","#6a2cff"]);backTex.repeat.set(4,6);
+let back=new THREE.Mesh(new THREE.PlaneGeometry(13,17),new THREE.MeshStandardMaterial({map:backTex,roughness:.9}));
+back.position.z=-1.1;back.receiveShadow=true;brScene.add(back);
+let wallM=M(0x19b6ff,.3,.55);
+B(brScene,.45,14.5,1,-5.15,.2,0,wallM);B(brScene,.45,14.5,1,5.15,.2,0,wallM);
+B(brScene,10.8,.45,1,0,7.25,0,wallM);
+for(let i=0;i<45;i++)S(brScene,.045,-4.8+Math.random()*9.6,-6+Math.random()*13,-.85,new THREE.MeshBasicMaterial({color:0xffffff}));
+makeBricks();
+paddle=new THREE.Group();
+B(paddle,2.35,.42,.85,0,0,0,M(0xff8a00,.28,.45));
+B(paddle,2.05,.16,.92,0,.28,0,M(0xffd400,.3,.35));
+[-1,1].forEach(side=>S(paddle,.30,side*1.18,0,0,M(0xff3355,.35,.3)));
+paddle.position.set(0,-5.25,0);brScene.add(paddle);
+brBall=S(brScene,.34,0,-4.2,0,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.18,metalness:.25,emissive:0x333333}));
+S(brBall,.12,-.10,.12,.27,M(0xff3355,.35,0));
+function holdBrick(id,val){let b=document.getElementById(id);
+b.addEventListener("pointerdown",e=>{e.preventDefault();brMove=val});
+b.addEventListener("pointerup",()=>brMove=0);
+b.addEventListener("pointerleave",()=>brMove=0)}
+holdBrick("brLeft",-1);holdBrick("brRight",1);
+brickGame.addEventListener("pointermove",e=>{
+if(!brStarted)return;
+paddleX=Math.max(-3.85,Math.min(3.85,(e.clientX/innerWidth-.5)*9.4));});
+animateBrick();
+}
+function beginBrick(){document.getElementById("brickStart").style.display="none";brStarted=true;beep(700)}
+function closeBrick(){brOn=false;brStarted=false;closeBox("brickBox")}
+function updateBrickInfo(){
+document.getElementById("brInfo").textContent="❤️".repeat(Math.max(0,brLives))+" • Level "+brLevel;
+}
+function loseBrickBall(){
+brLives--;updateBrickInfo();beep(120);
+if(brLives<=0){
+brStarted=false;
+let best=+localStorage.getItem("pzBrickBest")||0;
+if(brScore>best){best=brScore;localStorage.setItem("pzBrickBest",best)}
+alert("🧱 Game Over!\nScore: "+brScore+"\nBest: "+best+"\nCoins: "+coins);
+showBrick();return;}
+ballX=paddleX;ballY=-4.2;ballVX=.075*(Math.random()<.5?-1:1);ballVY=.11;
+}
+function animateBrick(){
+if(!brOn)return;requestAnimationFrame(animateBrick);
+if(brStarted){
+paddleX=Math.max(-3.85,Math.min(3.85,paddleX+brMove*.16));
+ballX+=ballVX;ballY+=ballVY;
+if(ballX<-4.55||ballX>4.55){ballVX*=-1;ballX=Math.max(-4.55,Math.min(4.55,ballX));beep(520)}
+if(ballY>6.65){ballVY=-Math.abs(ballVY);beep(520)}
+if(ballY<-5.0&&ballY>-5.65&&Math.abs(ballX-paddleX)<1.45&&ballVY<0){
+ballVY=Math.abs(ballVY)*1.015;
+ballVX+=(ballX-paddleX)*.045;
+ballVX=Math.max(-.16,Math.min(.16,ballVX));beep(760);}
+if(ballY<-6.9)loseBrickBall();
+bricks.forEach(b=>{
+if(!b.userData.alive)return;
+if(Math.abs(ballX-b.position.x)<.82&&Math.abs(ballY-b.position.y)<.52){
+ballVY*=-1;b.userData.hp--;beep(900);
+if(b.userData.hp<=0){
+b.userData.alive=false;b.visible=false;
+brScore+=20;coins+=10;
+brScoreHud.textContent=brScore;brCoinHud.textContent=coins;saveCars();
+if(bricks.every(x=>!x.userData.alive)){
+brLevel++;brScore+=100;coins+=100;
+brScoreHud.textContent=brScore;brCoinHud.textContent=coins;saveCars();
+updateBrickInfo();makeBricks();beep(1150);
+alert("🎉 Level complete! Now Level "+brLevel);}
+}else b.scale.setScalar(.88);}});
+}else{
+ballX=paddleX;ballY=-4.2+Math.sin(Date.now()*.005)*.08;
+}
+paddle.position.x=paddleX;
+paddle.rotation.z=-brMove*.06;
+brBall.position.set(ballX,ballY,0);
+brBall.rotation.x+=.08;brBall.rotation.z-=.05;
+brRenderer.render(brScene,brCamera);
+}
+let playBeforeBrick=playGame;
+playGame=function(name){
+if(name=="Brick Breaker 3D"){beep(700);showBrick()}
+else playBeforeBrick(name);
+};
+</script>
