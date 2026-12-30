@@ -1,159 +1,59 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>DanBuild AI Games</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PlayZone Games</title>
 <style>
-*{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:radial-gradient(circle at 80% 0,#5b21b6,#120722 55%);color:#fff;min-height:100vh}
-.wrap{max-width:520px;margin:auto;padding:16px 16px 30px}
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#07122e;color:#fff;padding:16px 14px 30px}
 .top{display:flex;justify-content:space-between;align-items:center}
-.back,.icon{background:#ffffff18;border:1px solid #ffffff33;color:#fff;border-radius:999px;padding:9px 14px;text-decoration:none;font-weight:700}
-.logo{text-align:center;margin:14px 0 4px}.logo b{font-size:34px;letter-spacing:1px}.logo span{color:#facc15}
-.logo p{margin:2px;color:#ddd;letter-spacing:4px;font-size:12px}
-h1{text-align:center;font-size:27px;margin:14px 0 12px}
-.chat{display:block;text-align:center;background:linear-gradient(90deg,#f59e0b,#fde68a);color:#111;font-weight:900;padding:15px;border-radius:16px;text-decoration:none;box-shadow:0 0 24px #f59e0b88}
-.search{width:100%;margin:14px 0;padding:15px;border-radius:999px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;font-size:16px}
-.cats{display:flex;gap:8px;overflow:auto;padding-bottom:6px}.cats button{white-space:nowrap;border:0;border-radius:999px;padding:10px 16px;background:#ffffff18;color:#fff;font-weight:700}.cats button.on{background:#facc15;color:#111}
-.feature{margin:14px 0;border-radius:24px;padding:22px;background:linear-gradient(135deg,#14532d,#22c55e);position:relative;overflow:hidden;cursor:pointer}
-.feature .big{font-size:76px;float:right}.feature h2{font-size:34px;margin:4px 0}.play{background:#facc15;border:0;border-radius:999px;padding:11px 22px;font-weight:900}
+.back{background:#1b2b52;color:#fff;text-decoration:none;padding:10px 14px;border-radius:14px;font-weight:bold}
+.sound{background:#1b2b52;border:0;color:#fff;font-size:22px;padding:9px 13px;border-radius:14px}
+h1{text-align:center;font-size:42px;margin:22px 0 4px}
+.sub{text-align:center;color:#b9c6e8;margin:0 0 18px}
+input{width:100%;padding:16px;border:0;border-radius:16px;background:#16264d;color:#fff;font-size:16px}
+.chat{width:100%;margin:14px 0;padding:16px;border:0;border-radius:16px;background:#16c784;color:#fff;font-size:18px;font-weight:bold}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.card{border-radius:20px;padding:16px;min-height:165px;cursor:pointer;position:relative;overflow:hidden;border:1px solid #ffffff33}
-.card .emo{font-size:58px;text-align:center;margin:8px}.card h3{margin:4px 0;font-size:18px}.card small{color:#eee}
-.card button{margin-top:10px;background:#fff;border:0;border-radius:999px;padding:8px 18px;font-weight:900}
-.sound{margin:22px 0;background:#ffffff12;border:1px solid #ffffff2a;border-radius:20px;padding:16px}
-.sound div{display:flex;gap:8px;flex-wrap:wrap}.sound button{border:0;border-radius:999px;padding:10px 14px;font-weight:800;background:#ffffff1c;color:#fff}.sound button.on{background:#facc15;color:#111}
-.creator{text-align:center;color:#fde68a;font-weight:800;margin:24px 0 4px}
-#gamePage{display:none;position:fixed;inset:0;background:#0b0618;z-index:50}
-#gamePage.open{display:block}
-.gtop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:12px;z-index:2}
-.gtop button{background:#ffffff22;color:#fff;border:1px solid #ffffff44;border-radius:999px;padding:10px 16px;font-weight:900}
-#score{background:#0008;padding:10px 16px;border-radius:999px;font-weight:900}
-canvas{width:100%;height:100%;display:block;touch-action:none}
-#over{display:none;position:absolute;inset:0;background:#000a;z-index:3;text-align:center;padding-top:38vh}
-#over button{background:#facc15;border:0;border-radius:999px;padding:14px 28px;font-weight:900;font-size:17px;margin:6px}
+.card{background:#101f45;border-radius:20px;padding:12px;text-align:center}
+.art{height:120px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:64px;background:linear-gradient(135deg,#315cff,#9b30ff)}
+.card h3{margin:10px 0 4px}.card p{margin:0;color:#b9c6e8;font-size:13px}
+.play{margin-top:10px;width:100%;padding:11px;border:0;border-radius:12px;background:#ff7a00;color:#fff;font-weight:bold}
+footer{text-align:center;color:#b9c6e8;margin-top:28px;font-weight:bold}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);padding:20px}
+.box{background:#101f45;border-radius:20px;padding:20px;max-width:420px;margin:60px auto}
+.keys{display:flex;gap:4px}.key{flex:1;height:160px;background:#fff;border:0;border-radius:0 0 8px 8px}
+.key:active{background:#ffd54d}
 </style></head><body>
-<div class="wrap" id="home">
-<div class="top"><a class="back" href="index.html">← DanBuild AI</a><span class="icon">🔔</span></div>
-<div class="logo"><b>DanBuild <span>AI</span> 🎮</b><p>G A M E S</p></div>
-<h1>What will you play today?</h1>
-<a class="chat" id="wa" href="#" target="_blank">💬 Join Global Chat<br><small>WhatsApp Feedback • Chat with everyone</small></a>
-<input class="search" id="search" placeholder="🔍 Search games...">
-<div class="cats" id="cats"></div>
-<div class="feature" onclick="openGame(0)"><div class="big">🐍</div><small>⭐ FEATURED GAME</small><h2>Snake</h2><p>Eat, grow, don't crash!</p><button class="play">▶ Play Now</button></div>
-<h2>🎮 All Games (30)</h2><div class="grid" id="grid"></div>
-<div class="sound"><h3>🔊 Sound Effects</h3><div id="sounds"></div></div>
-<p class="creator">Created by Daniel Atta Kesse</p>
+  <div class="top">
+<a class="back" href="index.html">← Back to Danbuild-ai</a>
+<button class="sound" onclick="openBox('soundBox')">🔊</button>
 </div>
+<h1>🎮 PlayZone Games</h1>
+<p class="sub">31 free games • No download needed</p>
+<input id="search" placeholder="🔍 Search games..." oninput="draw()">
+<button class="chat" onclick="alert('Global Chat coming in Part 2')">💬 Global Chat</button>
+<div class="grid" id="grid"></div>
+<footer>Built by Daniel Atta Kesse</footer>
 
-<div id="gamePage">
-<div class="gtop"><button onclick="closeGame()">← Back</button><b id="gtitle"></b><span id="score">Score: 0</span></div>
-<canvas id="cv"></canvas>
-<div id="over"><h1 id="overText">Game Over</h1><button onclick="restart()">↻ Play Again</button><button onclick="closeGame()">Games</button></div>
-</div>
+<div class="modal" id="soundBox"><div class="box">
+<h2>🔊 Sound Settings</h2>
+<label>Music <input type="checkbox" id="music" checked></label><br><br>
+<label>Sound Effects <input type="checkbox" id="sfx" checked></label><br><br>
+<label>Volume <input type="range" id="vol" min="0" max="100" value="70"></label><br><br>
+<button class="play" onclick="closeBox('soundBox')">Done</button>
+</div></div>
 
+<div class="modal" id="pianoBox"><div class="box">
+<h2>🎹 Piano Tiles</h2><p>Tap the keys and make music.</p>
+<div class="keys" id="keys"></div>
+<button class="play" onclick="closeBox('pianoBox')">Close</button>
+</div></div>
 <script>
-const $=id=>document.getElementById(id);
-// Paste WhatsApp group invite link between the quotes later:
-const WHATSAPP_LINK="https://chat.whatsapp.com/CDu5j7boJiGIz7ESz2lTRU?s=sh&p=a&iam=2";
-if(WHATSAPP_LINK)$("wa").href=WHATSAPP_LINK;else $("wa").onclick=e=>{e.preventDefault();alert("Global Chat link coming soon!")};
-
-const G=[
-["Snake","Arcade","🐍","snake","#14532d","#22c55e",1],["Flappy Bird","Arcade","🐤","flappy","#0369a1","#38bdf8",1],
-["Breakout","Arcade","🧱","break","#7c2d12","#f97316",1],["Fruit Catch","Kids","🍎","catch","#831843","#ec4899",1],
-["Space Shooter","Action","🚀","shoot","#1e1b4b","#6366f1",1],["Car Dodge","Racing","🏎️","dodge","#111827","#ef4444",1],
-["Neon Snake","Arcade","💚","snake","#052e16","#4ade80",1.4],["Sky Flap","Arcade","☁️","flappy","#0c4a6e","#7dd3fc",1.3],
-["Brick Blast","Puzzle","💥","break","#581c87","#a855f7",1.3],["Star Catch","Kids","⭐","catch","#713f12","#facc15",1.3],
-["Galaxy War","Action","👾","shoot","#312e81","#818cf8",1.3],["Turbo Racer","Racing","🏁","dodge","#450a0a","#f87171",1.4],
-["Dragon Snake","Action","🐉","snake","#7f1d1d","#fb923c",1.7],["Bee Flight","Kids","🐝","flappy","#713f12","#fde047",1.5],
-["Gem Breaker","Puzzle","💎","break","#164e63","#22d3ee",1.5],["Candy Catch","Kids","🍬","catch","#831843","#f9a8d4",1.5],
-["Robot Battle","Action","🤖","shoot","#134e4a","#2dd4bf",1.5],["Moto Rush","Racing","🏍️","dodge","#1c1917","#fb923c",1.7],
-["Golden Snake","Arcade","👑","snake","#713f12","#facc15",2],["Rocket Flap","Action","🚀","flappy","#111827","#60a5fa",1.7],
-["Wall Breaker","Arcade","🏓","break","#365314","#a3e635",1.7],["Coin Catch","Arcade","🪙","catch","#713f12","#fbbf24",1.7],
-["Alien Attack","Action","🛸","shoot","#14532d","#4ade80",1.7],["Night Drive","Racing","🌙","dodge","#020617","#818cf8",2],
-["Fire Snake","Action","🔥","snake","#450a0a","#ef4444",2.3],["Butterfly","Kids","🦋","flappy","#701a75","#e879f9",1.9],
-["Crystal Break","Puzzle","🔮","break","#4c1d95","#c084fc",2],["Heart Catch","Kids","❤️","catch","#881337","#fb7185",2],
-["Laser Defender","Action","🔫","shoot","#0f172a","#38bdf8",2],["Speed King","Racing","⚡","dodge","#422006","#facc15",2.4]];
-
-let cat="All",sound=localStorage.sound||"Arcade";
-const cats=["All","Arcade","Action","Puzzle","Racing","Kids"];
-$("cats").innerHTML=cats.map(c=>`<button class="${c==cat?'on':''}" onclick="setCat('${c}')">${c}</button>`).join("");
-function setCat(c){cat=c;document.querySelectorAll(".cats button").forEach(b=>b.classList.toggle("on",b.textContent==c));render()}
-function render(){let q=$("search").value.toLowerCase();
-$("grid").innerHTML=G.map((g,i)=>({g,i})).filter(x=>(cat=="All"||x.g[1]==cat)&&x.g[0].toLowerCase().includes(q))
-.map(x=>`<div class="card" style="background:linear-gradient(145deg,${x.g[4]},${x.g[5]})" onclick="openGame(${x.i})"><div class="emo">${x.g[2]}</div><h3>${x.g[0]}</h3><small>${x.g[1]}</small><br><button>▶ Play</button></div>`).join("")}
-$("search").oninput=render;render();
-
-const styles=["Retro","Arcade","Cute","Sci-Fi","Mute"];
-function drawSounds(){$("sounds").innerHTML=styles.map(s=>`<button class="${s==sound?'on':''}" onclick="setSound('${s}')">${s}</button>`).join("")}
-function setSound(s){sound=s;localStorage.sound=s;drawSounds();beep(700)}
-drawSounds();
-let AC;function beep(f=600){if(sound=="Mute")return;try{AC=AC||new(window.AudioContext||webkitAudioContext)();
-let o=AC.createOscillator(),g=AC.createGain();o.type=sound=="Retro"?"square":sound=="Sci-Fi"?"sawtooth":sound=="Cute"?"sine":"triangle";
-o.frequency.value=f*(sound=="Cute"?1.4:sound=="Sci-Fi"?0.7:1);g.gain.setValueAtTime(.12,AC.currentTime);
-g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.18);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+.2)}catch(e){}}
-
-let cur=0,raf,last=0,S,tx=200,ty=400;
-const cv=$("cv"),ctx=cv.getContext("2d");
-function resize(){cv.width=innerWidth;cv.height=innerHeight}addEventListener("resize",resize);
-function openGame(i){cur=i;$("home").style.display="none";$("gamePage").classList.add("open");
-$("gtitle").textContent=G[i][2]+" "+G[i][0];resize();restart();beep(800)}
-function closeGame(){cancelAnimationFrame(raf);$("gamePage").classList.remove("open");$("home").style.display="block"}
-function restart(){$("over").style.display="none";let t=G[cur][3],sp=G[cur][6];
-S={score:0,t:0,sp,x:cv.width/2,y:cv.height-120,vx:0,vy:0,items:[],bullets:[],dir:[1,0],snake:[[10,12],[9,12],[8,12]],food:[15,12],bricks:[]};
-if(t=="break"){S.x=cv.width/2;S.y=cv.height*.65;S.vx=3*sp;S.vy=-4*sp;
-for(let r=0;r<5;r++)for(let c=0;c<7;c++)S.bricks.push({x:12+c*(cv.width-24)/7,y:90+r*28,w:(cv.width-24)/7-5,h:20,on:1})}
-last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
-function over(){$("overText").textContent="Game Over! Score: "+S.score;$("over").style.display="block";beep(160);cancelAnimationFrame(raf)}
-function add(n){S.score+=n;$("score").textContent="Score: "+S.score;beep(650+S.score*8)}
-cv.onpointermove=e=>{tx=e.clientX;ty=e.clientY};
-cv.onpointerdown=e=>{tx=e.clientX;ty=e.clientY;if(G[cur][3]=="flappy")S.vy=-8;beep(500)};
-addEventListener("keydown",e=>{let k=e.key;
-if(k=="ArrowLeft")S.dir=[-1,0];if(k=="ArrowRight")S.dir=[1,0];if(k=="ArrowUp")S.dir=[0,-1];if(k=="ArrowDown")S.dir=[0,1];
-if(k==" "&&G[cur][3]=="flappy")S.vy=-8;tx+=(k=="ArrowLeft"?-40:k=="ArrowRight"?40:0)});
-let sx,sy;cv.ontouchstart=e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY};
-cv.ontouchend=e=>{let dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
-if(Math.abs(dx)+Math.abs(dy)>25)S.dir=Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)]};
-
-function loop(now){let dt=Math.min(32,now-last);last=now;S.t+=dt;update(dt/16);draw();raf=requestAnimationFrame(loop)}
-function spawn(){if(Math.random()<.035*S.sp)S.items.push({x:30+Math.random()*(cv.width-60),y:-30,v:3+Math.random()*3})}
-function update(d){let t=G[cur][3];
-if(t=="snake"){if(S.t>170/S.sp){S.t=0;let h=[S.snake[0][0]+S.dir[0],S.snake[0][1]+S.dir[1]];
-let cols=Math.floor(cv.width/22),rows=Math.floor(cv.height/22);
-if(h[0]<0||h[1]<3||h[0]>=cols||h[1]>=rows||S.snake.some(s=>s[0]==h[0]&&s[1]==h[1]))return over();
-S.snake.unshift(h);if(h[0]==S.food[0]&&h[1]==S.food[1]){add(10);S.food=[Math.floor(Math.random()*cols),3+Math.floor(Math.random()*(rows-4))]}else S.snake.pop()}}
-if(t=="flappy"){S.vy+=.45*d;S.y+=S.vy*d;S.x=cv.width*.3;
-if(S.t>1500/S.sp){S.t=0;S.items.push({x:cv.width+40,gap:150+Math.random()*(cv.height-350)})}
-S.items.forEach(p=>p.x-=3.4*S.sp*d);S.items=S.items.filter(p=>p.x>-70);
-for(let p of S.items){if(!p.done&&p.x<S.x){p.done=1;add(10)}
-if(Math.abs(p.x-S.x)<42&&(S.y<p.gap-75||S.y>p.gap+75))return over()}
-if(S.y<60||S.y>cv.height-20)return over()}
-if(t=="break"){S.x+=S.vx*d;S.y+=S.vy*d;
-if(S.x<14||S.x>cv.width-14)S.vx*=-1;if(S.y<75)S.vy=Math.abs(S.vy);
-if(S.y>cv.height-90&&S.y<cv.height-60&&Math.abs(S.x-tx)<65){S.vy=-Math.abs(S.vy);S.vx=(S.x-tx)/12;beep(450)}
-for(let b of S.bricks)if(b.on&&S.x>b.x&&S.x<b.x+b.w&&S.y>b.y&&S.y<b.y+b.h){b.on=0;S.vy*=-1;add(10);break}
-if(S.bricks.every(b=>!b.on))return over();if(S.y>cv.height)return over()}
-if(t=="catch"||t=="dodge"||t=="shoot"){spawn();
-S.items.forEach(o=>o.y+=o.v*S.sp*d);
-if(t=="shoot"&&S.t>260){S.t=0;S.bullets.push({x:tx,y:cv.height-130})}
-S.bullets.forEach(b=>b.y-=11*d);
-for(let o of S.items){let py=cv.height-95;
-if(t=="catch"&&o.y>py&&o.y<py+45&&Math.abs(o.x-tx)<58){o.y=9999;add(10)}
-if(t=="dodge"&&o.y>py-25&&o.y<py+55&&Math.abs(o.x-tx)<48)return over();
-if(t=="shoot")for(let b of S.bullets)if(Math.abs(b.x-o.x)<32&&Math.abs(b.y-o.y)<32){o.y=9999;b.y=-99;add(10)}}
-S.items=S.items.filter(o=>o.y<cv.height+40);S.bullets=S.bullets.filter(b=>b.y>-20);
-if(t=="dodge"&&S.t>1000){S.t=0;add(5)}}}
-function draw(){let g=G[cur],gr=ctx.createLinearGradient(0,0,0,cv.height);gr.addColorStop(0,g[4]);gr.addColorStop(1,"#090416");
-ctx.fillStyle=gr;ctx.fillRect(0,0,cv.width,cv.height);ctx.textAlign="center";
-ctx.font="15px Arial";ctx.fillStyle="#ffffffaa";
-let help={snake:"Swipe to move 🐍",flappy:"Tap to fly!",break:"Drag to move paddle",catch:"Drag to catch!",shoot:"Drag to shoot!",dodge:"Drag to dodge!"};
-ctx.fillText(help[g[3]],cv.width/2,72);
-if(g[3]=="snake"){ctx.font="24px Arial";ctx.fillText("🍎",S.food[0]*22+11,S.food[1]*22+18);
-S.snake.forEach((s,i)=>{ctx.fillStyle=i?"#22c55e":"#bbf7d0";ctx.beginPath();ctx.arc(s[0]*22+11,s[1]*22+11,i?10:12,0,7);ctx.fill()})}
-if(g[3]=="flappy"){ctx.fillStyle="#22c55e";S.items.forEach(p=>{ctx.fillRect(p.x-30,0,60,p.gap-75);ctx.fillRect(p.x-30,p.gap+75,60,cv.height)});
-ctx.font="52px Arial";ctx.fillText(g[2],S.x,S.y+18)}
-if(g[3]=="break"){S.bricks.forEach((b,i)=>{if(b.on){ctx.fillStyle=["#ef4444","#f97316","#facc15","#22c55e","#38bdf8"][i%5];ctx.fillRect(b.x,b.y,b.w,b.h)}});
-ctx.fillStyle="#fff";ctx.fillRect(tx-58,cv.height-88,116,16);ctx.beginPath();ctx.arc(S.x,S.y,13,0,7);ctx.fill()}
-if(["catch","dodge","shoot"].includes(g[3])){ctx.font="42px Arial";
-S.items.forEach(o=>ctx.fillText(g[3]=="catch"?g[2]:g[3]=="shoot"?"👾":"🚧",o.x,o.y));
-ctx.fillStyle="#fde047";S.bullets.forEach(b=>ctx.fillRect(b.x-3,b.y,6,18));
-ctx.font="62px Arial";ctx.fillText(g[3]=="catch"?"🧺":g[2],tx,cv.height-55)}}
+const games=[["🏎️","Turbo Racer 3D","Racing"],["🐦","Flappy Bird 3D","Arcade"],["🚀","Space Shooter 3D","Shooter"],["🐍","Snake Classic","Classic"],["🎹","Piano Tiles","Music"],["🧱","Brick Breaker","Arcade"],["🏓","Ping Pong","Sports"],["🎯","Aim Trainer","Skill"],["🧩","Memory Match","Puzzle"],["🚗","Traffic Rush","Racing"],["👾","Alien Attack","Shooter"],["⚽","Penalty Kick","Sports"],["🏀","Basketball Hoops","Sports"],["🎲","Dice Roll","Casual"],["🃏","Card Flip","Puzzle"],["💣","Minesweeper","Puzzle"],["🔢","2048","Puzzle"],["⛏️","Gold Miner","Casual"],["🐸","Frog Jump","Arcade"],["✈️","Sky Pilot","Flying"],["🚁","Helicopter Rescue","Flying"],["🏍️","Moto Rider","Racing"],["🚤","Boat Racing","Racing"],["🎳","Bowling King","Sports"],["🥊","Boxing Hero","Fighting"],["⚔️","Sword Battle","Fighting"],["🧟","Zombie Run","Action"],["🦖","Dino Run","Runner"],["🏃","Endless Runner","Runner"],["🍎","Fruit Slice","Arcade"],["🎈","Balloon Pop","Casual"]];
+function draw(){let q=search.value.toLowerCase();grid.innerHTML=games.filter(g=>g[1].toLowerCase().includes(q)).map(g=>`<div class="card"><div class="art">${g[0]}</div><h3>${g[1]}</h3><p>${g[2]}</p><button class="play" onclick="playGame('${g[1]}')">▶ Play</button></div>`).join("")}
+function playGame(n){beep(600);if(n=="Piano Tiles")openBox("pianoBox");else alert(n+" is coming in the next part")}
+function openBox(id){document.getElementById(id).style.display="block"}
+function closeBox(id){document.getElementById(id).style.display="none"}
+let audio;function beep(f){if(!sfx.checked)return;audio=audio||new(window.AudioContext||webkitAudioContext)();let o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;g.gain.value=vol.value/300;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.35)}
+[261,293,329,349,392,440,493,523].forEach(f=>{let b=document.createElement("button");b.className="key";b.onclick=()=>beep(f);keys.appendChild(b)});
+draw();
 </script></body></html>
