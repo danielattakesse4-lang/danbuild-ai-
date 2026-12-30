@@ -704,3 +704,186 @@ fwdCamera.lookAt(birdX*.8,birdY+.2,birdZ-10);
 fwdRenderer.render(fwdScene,fwdCamera);
 }
 </script>                
+<style>
+#spaceBox{padding:0;background:#000;z-index:99}
+#spaceBox .box{max-width:none;width:100%;height:100%;margin:0;border-radius:0;padding:0;position:relative;overflow:hidden;background:#050018}
+#spaceGame{position:absolute;inset:0}#spaceGame canvas{width:100%!important;height:100%!important;display:block}
+.spaceHud{position:absolute;top:14px;left:0;right:0;z-index:5;text-align:center;color:#fff;pointer-events:none}
+.spaceScore{font-size:56px;font-weight:900;text-shadow:4px 4px #000;line-height:1}
+.spaceBtn{position:absolute;z-index:7;width:70px;height:70px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 30%,#8a5cff,#24006b);color:#fff;font-size:32px;font-weight:900;touch-action:none;box-shadow:0 7px 18px #000a}
+#spLeft{left:14px;bottom:92px}#spRight{left:96px;bottom:92px}
+#spUp{left:55px;bottom:172px}#spDown{left:55px;bottom:14px}
+#spFire{position:absolute;right:16px;bottom:26px;z-index:7;width:104px;height:104px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 30%,#ffb199,#d40000);color:#fff;font-size:17px;font-weight:900;touch-action:none;box-shadow:0 7px 18px #000a}
+#spaceStart{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:104px;background:rgba(5,0,40,.35);color:#fff;text-align:center}
+#spaceStart h1{font-size:42px;font-style:italic;color:#7df9ff;text-shadow:4px 4px #30006b;margin:8px}
+</style>
+<div class="modal" id="spaceBox"><div class="box" id="spaceInner"></div></div>
+<script>
+let spOn=false,spStarted=false,spScene,spCamera,spRenderer,ship;
+let shipX=0,shipY=3,shipZ=0,spSteerX=0,spSteerY=0,spScore=0,spLives=3,fireHeld=false,lastShot=0;
+let aliens=[],asteroids=[],lasers=[],spWorld=[],spCoins=[];
+function makeShip(){
+let s=new THREE.Group(),body=M(0xdfe8ff,.25,.75),blue=M(0x145cff,.3,.6),red=M(0xff2222,.3,.5);
+let nose=new THREE.Mesh(new THREE.ConeGeometry(.42,1.5,24),red);
+nose.rotation.x=-Math.PI/2;nose.position.set(0,0,-1.05);nose.castShadow=true;s.add(nose);
+let hull=new THREE.Mesh(new THREE.CylinderGeometry(.48,.58,1.7,24),body);
+hull.rotation.x=Math.PI/2;hull.castShadow=true;s.add(hull);
+S(s,.42,0,.34,-.25,new THREE.MeshStandardMaterial({color:0x79e7ff,roughness:.08,metalness:.6,transparent:true,opacity:.9}),1,.72,1.35);
+[-1,1].forEach(side=>{
+B(s,1.35,.10,.72,side*.95,-.08,.42,blue,0,side*.28,side*-.10);
+B(s,.34,.42,.55,side*1.48,.08,.58,red,0,side*.28,0);
+let gun=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.75,12),M(0x222831,.3,.8));
+gun.rotation.x=Math.PI/2;gun.position.set(side*1.25,-.02,-.15);s.add(gun);
+let flame=new THREE.Mesh(new THREE.ConeGeometry(.20,.75,16),new THREE.MeshBasicMaterial({color:0x38c8ff,transparent:true,opacity:.85}));
+flame.rotation.x=Math.PI/2;flame.position.set(side*.34,-.05,1.18);s.add(flame);});
+B(s,.10,.72,.62,0,.48,.62,red,-.18);
+return s;
+}
+function makeAlien(z){
+let a=new THREE.Group();
+let saucer=new THREE.Mesh(new THREE.CylinderGeometry(1.05,.72,.42,28),M(0x9aa7ba,.25,.85));
+saucer.castShadow=true;a.add(saucer);
+S(a,.58,0,.34,0,new THREE.MeshStandardMaterial({color:0x7dff8a,roughness:.12,metalness:.35,transparent:true,opacity:.88}),1,.72,1);
+S(a,.30,0,.48,0,M(0x35c94f,.5,0));
+[-.22,.22].forEach(x=>S(a,.07,x,.56,.27,M(0x111111,.3,0)));
+for(let i=0;i<8;i++){
+let ang=i*Math.PI/4;
+S(a,.11,Math.cos(ang)*.92,-.12,Math.sin(ang)*.92,new THREE.MeshBasicMaterial({color:i%2?0xff3355:0xffd400}));}
+a.position.set(-4+Math.random()*8,1.4+Math.random()*4.4,z);
+a.userData={hp:2,spin:.02+Math.random()*.03};
+spScene.add(a);aliens.push(a);
+}
+function makeAsteroid(z){
+let rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.55+Math.random()*.55,0),M(0x8a735f,.95,0));
+rock.position.set(-4.5+Math.random()*9,1.2+Math.random()*4.8,z);
+rock.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);
+rock.castShadow=true;rock.userData={hp:1,spin:.015+Math.random()*.03};
+spScene.add(rock);asteroids.push(rock);
+}
+function makeSpCoin(x,y,z){
+let coin=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.09,28),
+new THREE.MeshStandardMaterial({color:0xffc400,roughness:.18,metalness:.85,emissive:0x664400}));
+coin.position.set(x,y,z);spScene.add(coin);spCoins.push(coin);
+}
+function showSpace(){
+openBox("spaceBox");spOn=true;spStarted=false;
+shipX=0;shipY=3;shipZ=0;spSteerX=0;spSteerY=0;spScore=0;spLives=3;fireHeld=false;
+aliens=[];asteroids=[];lasers=[];spWorld=[];spCoins=[];
+spaceInner.innerHTML=`
+<div id="spaceGame"></div>
+<button class="flappyBack" onclick="closeSpace()">← Games</button>
+<div class="flappyCoins">🪙 <span id="spCoinHud">${coins}</span></div>
+<div class="spaceHud"><div class="spaceScore" id="spScoreHud">0</div>
+<div id="spLives" style="font-size:26px">❤️❤️❤️</div></div>
+<button class="spaceBtn" id="spUp">▲</button>
+<button class="spaceBtn" id="spLeft">‹</button>
+<button class="spaceBtn" id="spRight">›</button>
+<button class="spaceBtn" id="spDown">▼</button>
+<button id="spFire">🔥<br>FIRE</button>
+<div id="spaceStart">
+<div style="font-size:72px">🚀</div>
+<h1>SPACE SHOOTER 3D</h1>
+<p style="font-size:19px;font-weight:bold">Fly forward through space.<br>Shoot aliens and asteroids. Protect your hearts.</p>
+<button class="bigPlay" onclick="beginSpace()">▶ PLAY</button>
+<p>Built by Daniel Atta Kesse</p>
+</div>`;
+spScene=new THREE.Scene();spScene.background=new THREE.Color(0x050018);
+spScene.fog=new THREE.Fog(0x12003d,35,110);
+spCamera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,220);
+spRenderer=new THREE.WebGLRenderer({antialias:true});spRenderer.setSize(innerWidth,innerHeight);
+spRenderer.shadowMap.enabled=true;spRenderer.outputEncoding=THREE.sRGBEncoding;
+spRenderer.toneMapping=THREE.ACESFilmicToneMapping;
+spaceGame.appendChild(spRenderer.domElement);
+spScene.add(new THREE.HemisphereLight(0x9fd8ff,0x220044,.95));
+let sun=new THREE.DirectionalLight(0xffffff,1.35);sun.position.set(8,14,8);spScene.add(sun);
+let starGeo=new THREE.BufferGeometry(),pos=[];
+for(let i=0;i<900;i++)pos.push(-45+Math.random()*90,-8+Math.random()*35,-Math.random()*180);
+starGeo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+let stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffffff,size:.16}));
+spScene.add(stars);spWorld.push(stars);
+[[0xff8a3d,-18,10,-70,4],[0x4da6ff,19,12,-95,5],[0xb46bff,-22,7,-125,6],[0xff5c8a,23,8,-150,4]].forEach(p=>{
+let planet=S(spScene,p[4],p[1],p[2],p[3],M(p[0],.75,0));
+let ring=new THREE.Mesh(new THREE.TorusGeometry(p[4]*1.45,.16,10,48),M(0xffe6a8,.5,.3));
+ring.position.copy(planet.position);ring.rotation.x=Math.PI/2.6;spScene.add(ring);
+spWorld.push(planet);spWorld.push(ring);});
+ship=makeShip();ship.position.set(0,shipY,0);spScene.add(ship);
+for(let i=0;i<6;i++)makeAlien(-28-i*18);
+for(let i=0;i<8;i++)makeAsteroid(-22-i*14);
+function holdSp(id,x,y){let b=document.getElementById(id);
+b.addEventListener("pointerdown",e=>{e.preventDefault();spSteerX=x;spSteerY=y});
+b.addEventListener("pointerup",()=>{spSteerX=0;spSteerY=0});
+b.addEventListener("pointerleave",()=>{spSteerX=0;spSteerY=0})}
+holdSp("spLeft",-1,0);holdSp("spRight",1,0);holdSp("spUp",0,1);holdSp("spDown",0,-1);
+let fire=document.getElementById("spFire");
+fire.addEventListener("pointerdown",e=>{e.preventDefault();fireHeld=true;shootLaser()});
+fire.addEventListener("pointerup",()=>fireHeld=false);
+fire.addEventListener("pointerleave",()=>fireHeld=false);
+animateSpace();
+}
+function beginSpace(){document.getElementById("spaceStart").style.display="none";spStarted=true;beep(700)}
+function closeSpace(){spOn=false;spStarted=false;closeBox("spaceBox")}
+function shootLaser(){
+if(!spStarted)return;
+[-1.25,1.25].forEach(x=>{
+let laser=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,1.25,10),
+new THREE.MeshBasicMaterial({color:0x53ff7a}));
+laser.rotation.x=Math.PI/2;laser.position.set(shipX+x,shipY-.02,shipZ-1.1);
+spScene.add(laser);lasers.push(laser);});
+beep(980);
+}
+function hurtShip(){
+spLives--;beep(120);
+document.getElementById("spLives").textContent="❤️".repeat(Math.max(0,spLives));
+if(spLives<=0){
+spStarted=false;
+let best=+localStorage.getItem("pzSpaceBest")||0;
+if(spScore>best){best=spScore;localStorage.setItem("pzSpaceBest",best)}
+alert("🚀 Game Over!\nScore: "+spScore+"\nBest: "+best+"\nCoins: "+coins);
+showSpace();
+}
+}
+function animateSpace(){
+if(!spOn)return;requestAnimationFrame(animateSpace);
+if(spStarted){
+shipZ-=.27;
+shipX=Math.max(-4.6,Math.min(4.6,shipX+spSteerX*.15));
+shipY=Math.max(.8,Math.min(6.4,shipY+spSteerY*.13));
+if(fireHeld&&Date.now()-lastShot>240){lastShot=Date.now();shootLaser()}
+lasers.forEach(l=>l.position.z-=.95);
+lasers=lasers.filter(l=>{if(l.position.z<shipZ-90){spScene.remove(l);return false}return true});
+[...aliens,...asteroids].forEach(enemy=>{
+enemy.rotation.y+=enemy.userData.spin;
+enemy.rotation.x+=enemy.userData.spin*.5;
+lasers.forEach(l=>{
+if(l.position.distanceTo(enemy.position)<1.15){
+enemy.userData.hp--;l.position.z=shipZ-100;beep(520);
+if(enemy.userData.hp<=0){
+spScore+=enemy.geometry?15:30;coins+=20;
+spScoreHud.textContent=spScore;spCoinHud.textContent=coins;saveCars();
+makeSpCoin(enemy.position.x,enemy.position.y,enemy.position.z);
+enemy.position.set(-4+Math.random()*8,1.4+Math.random()*4.4,shipZ-115-Math.random()*25);
+enemy.userData.hp=enemy.geometry?1:2;beep(880);}}});
+if(Math.abs(enemy.position.z-shipZ)<1.25&&Math.abs(enemy.position.x-shipX)<1.15&&Math.abs(enemy.position.y-shipY)<1.05){
+enemy.position.z=shipZ-115;hurtShip();}
+if(enemy.position.z>shipZ+12){
+enemy.position.set(-4+Math.random()*8,1.4+Math.random()*4.4,shipZ-115-Math.random()*25);}});
+spCoins.forEach(c=>{c.rotation.y+=.09;
+if(c.position.distanceTo(ship.position)<1.25){
+coins+=25;spScore+=5;spScoreHud.textContent=spScore;spCoinHud.textContent=coins;saveCars();beep(1100);c.position.z=shipZ-130;}
+if(c.position.z>shipZ+12)c.position.z=shipZ-130;});
+spWorld.forEach(o=>{if(o.position&&o.position.z>shipZ+25)o.position.z-=190});
+}else{
+shipY=3+Math.sin(Date.now()*.002)*.18;
+}
+ship.position.set(shipX,shipY,shipZ);
+ship.rotation.z=-spSteerX*.42;ship.rotation.x=-spSteerY*.18;
+spCamera.position.set(shipX*.55,shipY+2.25,shipZ+9.5);
+spCamera.lookAt(shipX*.8,shipY+.25,shipZ-12);
+spRenderer.render(spScene,spCamera);
+}
+let playBeforeSpace=playGame;
+playGame=function(name){
+if(name=="Space Shooter 3D"){beep(700);showSpace()}
+else playBeforeSpace(name);
+};
+  </script>
