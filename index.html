@@ -311,7 +311,7 @@ let idea=document.getElementById("idea").value.trim();
 if(!idea){alert("Describe your app first");return;}
 let builds=[];
 try{builds=JSON.parse(localStorage.getItem("danbuild_builds")||"[]");}catch(e){}
-builds.unshift(idea);localStorage.setItem("danbuild_builds",JSON.stringify(builds));showBuilds();
+builds.unshift(idea);localStorage.setItem("danbuild_builds",JSON.stringify(builds));showBuilds();try{await fb.addDoc(fb.collection(db,"builds"),{prompt:p,code:code,createdAt:Date.now()});}catch(e){console.log(e)}
 let r=document.getElementById("result");r.innerText="Building your app... This can take a moment.";
 try{
 let res=await puter.ai.chat("Create ONE complete, professional, working HTML file for this app: "+idea+". Return ONLY HTML code, no markdown and no explanation. NEVER use the name Nova. Invent a unique name from the idea itself. Make it beautiful, mobile friendly, modern, and fully interactive with working buttons and data.");
@@ -321,6 +321,7 @@ code=code.split("Nova").join("DAN");
 document.getElementById("frame").srcdoc=code;
 document.getElementById("full").style.display="block";
 r.innerText="Your app is ready. Saved to My Builds.";
+  try{await fb.addDoc(fb.collection(db,"builds"),{prompt:idea,code:code,createdAt:Date.now()});}catch(e){console.log(e)}
 }catch(e){r.innerText="Something went wrong. Please try again.";}
 }
 function closeApp(){document.getElementById("full").style.display="none";}
