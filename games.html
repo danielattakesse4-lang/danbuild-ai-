@@ -243,4 +243,23 @@ let oldAdd=add;add=(g,n)=>{oldAdd(g,n);snd('pop')};
 let oldLose=lose;lose=g=>{if(!g.over)snd('lose');oldLose(g)};
 let oldStart=startGame;startGame=i=>{snd('win');oldStart(i)};
 setInterval(()=>{if(G&&G.over&&G.win&&!G.sounded){G.sounded=true;snd('win')}},300);
-</script></script></body></html>
+</script></script><script>
+let sndMode=localStorage.sndMode||'pop';
+let sel=document.createElement('select');
+sel.innerHTML='<option value="pop">🔊 Sound: Pop</option><option value="retro">👾 Sound: Retro</option><option value="piano">🎹 Sound: Piano</option><option value="robot">🤖 Sound: Robot</option><option value="off">🔇 Sound: Off</option>';
+sel.value=sndMode;
+sel.style.cssText='display:block;margin:12px 0;padding:11px;border-radius:12px;background:#1a2340;color:#fff;border:1px solid #ffffff33;font-weight:800';
+sel.onchange=()=>{sndMode=sel.value;localStorage.sndMode=sndMode;snd('win')};
+document.querySelector('.wrap').children[1].after(sel);
+let oldSnd=snd;
+snd=n=>{
+ if(sndMode=='off')return;
+ if(sndMode=='pop')return oldSnd(n);
+ let base={click:500,pop:700,lose:220,win:600}[n]||500;
+ let type=sndMode=='retro'?'square':sndMode=='robot'?'sawtooth':'triangle';
+ let mult=sndMode=='retro'?1.5:sndMode=='robot'?.7:1;
+ if(n=='win')[1,1.25,1.5,2].forEach((m,i)=>setTimeout(()=>tone(base*m*mult,.2,type,.12),i*120));
+ else if(n=='lose'){tone(base*mult,.25,type,.1);setTimeout(()=>tone(base*.6*mult,.35,type,.1),180)}
+ else tone(base*mult,.1,type,.12);
+};
+</script></body></html>
