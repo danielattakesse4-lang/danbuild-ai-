@@ -1195,3 +1195,147 @@ if(name=="Brick Breaker 3D"){beep(700);showBrick()}
 else playBeforeBrick(name);
 };
 </script>
+<style>
+#pongBox{padding:0;background:#000;z-index:99}
+#pongBox .box{max-width:none;width:100%;height:100%;margin:0;border-radius:0;padding:0;position:relative;overflow:hidden;background:#071a3d}
+#pongGame{position:absolute;inset:0}#pongGame canvas{width:100%!important;height:100%!important;display:block}
+.pongHud{position:absolute;top:14px;left:0;right:0;z-index:5;text-align:center;color:#fff;pointer-events:none}
+.pongScore{font-size:54px;font-weight:900;text-shadow:4px 4px #000;line-height:1}
+.pongBtn{position:absolute;bottom:24px;z-index:7;width:88px;height:88px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 30%,#7df9ff,#0066cc);color:#fff;font-size:42px;font-weight:900;touch-action:none;box-shadow:0 7px 18px #000a}
+#pgLeft{left:18px}#pgRight{right:18px}
+#pongStart{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:104px;background:rgba(0,20,70,.30);color:#fff;text-align:center}
+#pongStart h1{font-size:42px;font-style:italic;color:#7df9ff;text-shadow:4px 4px #003;margin:8px}
+</style>
+<div class="modal" id="pongBox"><div class="box" id="pongInner"></div></div>
+<script>
+let pgOn=false,pgStarted=false,pgScene,pgCamera,pgRenderer,playerPaddle,aiPaddle,pongBall;
+let pgPlayerX=0,pgAiX=0,pgBallX=0,pgBallZ=0,pgVX=.045,pgVZ=.13,pgMove=0;
+let pgPlayerScore=0,pgAiScore=0,pgBounce=0;
+function makePaddle(color){
+let p=new THREE.Group();
+let face=new THREE.Mesh(new THREE.CylinderGeometry(.72,.72,.14,32),M(color,.55,.05));
+face.rotation.x=Math.PI/2;face.castShadow=true;p.add(face);
+let edge=new THREE.Mesh(new THREE.TorusGeometry(.72,.07,12,40),M(0x8a5a2b,.8,0));
+p.add(edge);
+B(p,.28,.95,.16,0,-.95,-.02,M(0xb97836,.85,0));
+return p;
+}
+function showPong(){
+openBox("pongBox");pgOn=true;pgStarted=false;
+pgPlayerX=0;pgAiX=0;pgBallX=0;pgBallZ=0;pgVX=.045;pgVZ=.13;pgMove=0;
+pgPlayerScore=0;pgAiScore=0;pgBounce=0;
+pongInner.innerHTML=`
+<div id="pongGame"></div>
+<button class="flappyBack" onclick="closePong()">← Games</button>
+<div class="flappyCoins">🪙 <span id="pgCoinHud">${coins}</span></div>
+<div class="pongHud"><div class="pongScore" id="pgScoreHud">0 - 0</div>
+<div style="font-weight:900;text-shadow:2px 2px #000">YOU vs COMPUTER • First to 7</div></div>
+<button class="pongBtn" id="pgLeft">‹</button>
+<button class="pongBtn" id="pgRight">›</button>
+<div id="pongStart">
+<div style="font-size:72px">🏓</div>
+<h1>PING PONG 3D</h1>
+<p style="font-size:19px;font-weight:bold">Move your red paddle and hit the ball<br>past the computer.</p>
+<button class="bigPlay" onclick="beginPong()">▶ PLAY</button>
+<p>Built by Daniel Atta Kesse</p>
+</div>`;
+pgScene=new THREE.Scene();pgScene.background=new THREE.Color(0x071a3d);
+pgScene.fog=new THREE.Fog(0x0b2a66,28,75);
+pgCamera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.1,140);
+pgCamera.position.set(0,8.5,13.5);pgCamera.lookAt(0,.6,-2);
+pgRenderer=new THREE.WebGLRenderer({antialias:true});pgRenderer.setSize(innerWidth,innerHeight);
+pgRenderer.shadowMap.enabled=true;pgRenderer.shadowMap.type=THREE.PCFSoftShadowMap;
+pgRenderer.outputEncoding=THREE.sRGBEncoding;pgRenderer.toneMapping=THREE.ACESFilmicToneMapping;
+pongGame.appendChild(pgRenderer.domElement);
+pgScene.add(new THREE.HemisphereLight(0xcdefff,0x102a55,.95));
+let sun=new THREE.DirectionalLight(0xffffff,1.35);sun.position.set(7,16,9);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);pgScene.add(sun);
+let floorTex=canvasTexture("#26324a",["#182238","#3a4a6b","#53698f"]);floorTex.repeat.set(10,10);
+let floor=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({map:floorTex,roughness:.95}));
+floor.rotation.x=-Math.PI/2;floor.position.y=-1.55;floor.receiveShadow=true;pgScene.add(floor);
+let tableTex=canvasTexture("#1266cc",["#0b4f9e","#1d82e6","#62b6ff"]);tableTex.repeat.set(3,6);
+let table=B(pgScene,7.6,.35,13,0,0,0,new THREE.MeshStandardMaterial({map:tableTex,roughness:.55}));
+table.receiveShadow=true;
+B(pgScene,7.9,.18,13.3,0,-.22,0,M(0xffffff,.6,0));
+B(pgScene,.12,.06,13,0,.22,0,M(0xffffff,.5,0));
+B(pgScene,7.6,.06,.14,0,.22,-6.35,M(0xffffff,.5,0));
+B(pgScene,7.6,.06,.14,0,.22,6.35,M(0xffffff,.5,0));
+[[-3.3,-5.6],[3.3,-5.6],[-3.3,5.6],[3.3,5.6]].forEach(p=>{
+B(pgScene,.28,1.45,.28,p[0],-.95,p[1],M(0x39424e,.4,.7));});
+let netTex=canvasTexture("#ffffff",["#d7e6ff","#8fb8ff"]);netTex.repeat.set(18,3);
+let net=new THREE.Mesh(new THREE.PlaneGeometry(7.8,.78),
+new THREE.MeshStandardMaterial({map:netTex,transparent:true,opacity:.72,side:THREE.DoubleSide}));
+net.position.set(0,.62,0);pgScene.add(net);
+B(pgScene,7.9,.09,.09,0,1.03,0,M(0xffffff,.5,0));
+[-3.95,3.95].forEach(x=>B(pgScene,.12,1.15,.12,x,.55,0,M(0x222831,.4,.7)));
+for(let i=0;i<28;i++){
+let side=i%2?-1:1;
+S(pgScene,.34,side*(6.2+Math.random()*2),.1+Math.random()*1.4,-7+i*.55,
+M([0xffcc99,0x8d5524,0xffb3ba,0xbae1ff][i%4],.75,0));}
+playerPaddle=makePaddle(0xe60012);playerPaddle.position.set(0,1.05,6.15);pgScene.add(playerPaddle);
+aiPaddle=makePaddle(0x111111);aiPaddle.position.set(0,1.05,-6.15);aiPaddle.rotation.y=Math.PI;pgScene.add(aiPaddle);
+pongBall=S(pgScene,.30,0,.85,0,M(0xffffff,.35,.05));
+S(pongBall,.09,-.10,.12,.24,M(0xff8a00,.4,0));
+function holdPong(id,val){let b=document.getElementById(id);
+b.addEventListener("pointerdown",e=>{e.preventDefault();pgMove=val});
+b.addEventListener("pointerup",()=>pgMove=0);
+b.addEventListener("pointerleave",()=>pgMove=0)}
+holdPong("pgLeft",-1);holdPong("pgRight",1);
+pongGame.addEventListener("pointermove",e=>{
+if(!pgStarted)return;
+pgPlayerX=Math.max(-3.25,Math.min(3.25,(e.clientX/innerWidth-.5)*8.2));});
+animatePong();
+}
+function beginPong(){document.getElementById("pongStart").style.display="none";pgStarted=true;beep(700)}
+function closePong(){pgOn=false;pgStarted=false;closeBox("pongBox")}
+function resetPongBall(toPlayer){
+pgBallX=0;pgBallZ=0;pgVX=(Math.random()<.5?-1:1)*.045;
+pgVZ=toPlayer?.13:-.13;pgBounce=0;
+}
+function pongPoint(playerWon){
+if(playerWon){pgPlayerScore++;coins+=30;beep(980)}
+else{pgAiScore++;beep(160)}
+pgScoreHud.textContent=pgPlayerScore+" - "+pgAiScore;
+pgCoinHud.textContent=coins;saveCars();
+if(pgPlayerScore>=7||pgAiScore>=7){
+pgStarted=false;
+alert(pgPlayerScore>=7?"🏆 You win!\nScore: "+pgPlayerScore+" - "+pgAiScore+"\nCoins: "+coins:
+"🏓 Computer wins.\nScore: "+pgPlayerScore+" - "+pgAiScore+"\nCoins: "+coins);
+showPong();return;}
+resetPongBall(!playerWon);
+}
+function animatePong(){
+if(!pgOn)return;requestAnimationFrame(animatePong);
+if(pgStarted){
+pgPlayerX=Math.max(-3.25,Math.min(3.25,pgPlayerX+pgMove*.17));
+let aiTarget=pgVZ<0?pgBallX+pgVX*18:0;
+pgAiX+=Math.max(-.085,Math.min(.085,aiTarget-pgAiX));
+pgAiX=Math.max(-3.25,Math.min(3.25,pgAiX));
+pgBallX+=pgVX;pgBallZ+=pgVZ;pgBounce+=.16;
+if(pgBallX<-3.55||pgBallX>3.55){pgVX*=-1;pgBallX=Math.max(-3.55,Math.min(3.55,pgBallX));beep(520)}
+if(pgBallZ>5.75&&pgVZ>0){
+if(Math.abs(pgBallX-pgPlayerX)<1.05){
+pgVZ=-Math.abs(pgVZ)*1.025;pgVX+=(pgBallX-pgPlayerX)*.055;beep(820);
+}else if(pgBallZ>7.1)pongPoint(false);}
+if(pgBallZ<-5.75&&pgVZ<0){
+if(Math.abs(pgBallX-pgAiX)<1.05){
+pgVZ=Math.abs(pgVZ)*1.025;pgVX+=(pgBallX-pgAiX)*.045;beep(720);
+}else if(pgBallZ<-7.1)pongPoint(true);}
+}else{
+pgBallX=Math.sin(Date.now()*.002)*1.4;pgBallZ=Math.cos(Date.now()*.002)*2.2;
+}
+playerPaddle.position.x=pgPlayerX;
+playerPaddle.rotation.z=-pgMove*.18;
+aiPaddle.position.x=pgAiX;
+pongBall.position.set(pgBallX,.72+Math.abs(Math.sin(pgBounce))*.55,pgBallZ);
+pongBall.rotation.x+=pgVZ*1.6;pongBall.rotation.z-=pgVX*2;
+pgCamera.position.x=pgPlayerX*.28;
+pgCamera.lookAt(pgPlayerX*.35,.6,-2);
+pgRenderer.render(pgScene,pgCamera);
+}
+let playBeforePong=playGame;
+playGame=function(name){
+if(name=="Ping Pong 3D"){beep(700);showPong()}
+else playBeforePong(name);
+};
+  </script>
