@@ -1678,3 +1678,44 @@ if(name=="Traffic Rush 3D"){beep(650);showTraffic()}
 else playBeforeTraffic(name);
 };
 </script>
+<style>
+#trLeft,#trRight{display:none!important}
+#trGas{right:16px;bottom:122px;background:radial-gradient(circle at 35% 30%,#7dff8a,#07962e);font-size:11px;z-index:9}
+#trBrake{right:16px;bottom:24px;background:radial-gradient(circle at 35% 30%,#ff8a7a,#c40000);font-size:13px;z-index:9}
+#steerWheel{position:absolute;left:16px;bottom:22px;width:142px;height:142px;border-radius:50%;border:15px solid #1b2430;background:radial-gradient(circle,#39485c 0 24%,transparent 25%);box-shadow:0 8px 20px #000a,inset 0 0 0 4px #8fa3b8;z-index:9;touch-action:none}
+#steerWheel:before{content:"";position:absolute;left:8px;right:8px;top:50%;height:15px;transform:translateY(-50%);background:#1b2430;border-radius:999px}
+#steerWheel:after{content:"";position:absolute;left:50%;top:50%;width:15px;height:58px;transform:translateX(-50%);background:#1b2430;border-radius:999px}
+#wheelHub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#ffd400,#ff8a00);border:4px solid #fff;z-index:2;display:flex;align-items:center;justify-content:center;font-size:22px}
+#wheelLabel{position:absolute;left:16px;bottom:170px;width:142px;text-align:center;color:#fff;font-weight:900;text-shadow:2px 2px #000;z-index:9}
+</style>
+<script>
+let showTrafficBeforeWheel=showTraffic;
+showTraffic=function(){
+showTrafficBeforeWheel();
+document.getElementById("trGas").innerHTML="▲<br>FORWARD";
+document.getElementById("trBrake").innerHTML="⬢<br>BRAKE";
+let label=document.createElement("div");
+label.id="wheelLabel";label.textContent="◀ STEER ▶";
+trafficInner.appendChild(label);
+let wheel=document.createElement("div");
+wheel.id="steerWheel";
+wheel.innerHTML='<div id="wheelHub">🏎️</div>';
+trafficInner.appendChild(wheel);
+let dragging=false;
+function turnWheel(e){
+let rect=wheel.getBoundingClientRect();
+let centerX=rect.left+rect.width/2;
+let dx=e.clientX-centerX;
+dx=Math.max(-58,Math.min(58,dx));
+trSteer=dx/58;
+wheel.style.transform="rotate("+(dx*1.25)+"deg)";
+}
+wheel.addEventListener("pointerdown",e=>{
+e.preventDefault();dragging=true;wheel.setPointerCapture(e.pointerId);turnWheel(e);});
+wheel.addEventListener("pointermove",e=>{if(dragging)turnWheel(e)});
+function releaseWheel(){
+dragging=false;trSteer=0;wheel.style.transform="rotate(0deg)";}
+wheel.addEventListener("pointerup",releaseWheel);
+wheel.addEventListener("pointercancel",releaseWheel);
+};
+</script>
