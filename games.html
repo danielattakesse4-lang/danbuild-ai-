@@ -3144,3 +3144,66 @@ showRealTilesBeforeRequestedSongs();
 document.getElementById("rtSongName").innerHTML="🎵 "+rtSongs[rt.song][0];
 };
 </script>
+<style>
+#rtSongName{cursor:pointer!important}
+#rtImportHint{position:absolute;top:170px;left:24px;z-index:15;
+background:#101b2d;color:#fff;border-radius:999px;padding:7px 12px;
+font-size:13px;font-weight:900;pointer-events:none}
+</style>
+<script>
+rt.importedAudio=null;
+function rtImportSong(){
+let input=document.createElement("input");
+input.type="file";
+input.accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac";
+input.onchange=function(){
+let file=input.files[0];
+if(!file)return;
+if(rt.importedAudio){
+rt.importedAudio.pause();
+URL.revokeObjectURL(rt.importedAudio.src);
+}
+rt.importedAudio=new Audio(URL.createObjectURL(file));
+rt.importedAudio.loop=true;
+rt.importedAudio.volume=.85;
+let title=file.name.replace(/\.[^.]+$/,"").toUpperCase();
+document.getElementById("rtSongName").innerHTML="🎵 "+title;
+let hint=document.getElementById("rtImportHint");
+if(hint)hint.textContent="▶ Real song ready";
+beep(900);
+alert("🎵 Song added!\n"+title+"\nTap the first tile to start.");
+};
+input.click();
+}
+let rtTapBeforeImport=rtTap;
+rtTap=function(e){
+let wasStarted=rt.started;
+rtTapBeforeImport(e);
+if(!wasStarted&&rt.started&&rt.importedAudio){
+rt.importedAudio.currentTime=0;
+rt.importedAudio.play().catch(()=>{});
+}
+};
+let rtGameOverBeforeImport=rtGameOver;
+rtGameOver=function(reason){
+if(rt.importedAudio)rt.importedAudio.pause();
+rtGameOverBeforeImport(reason);
+};
+let closeRealTilesBeforeImport=closeRealTiles;
+closeRealTiles=function(){
+if(rt.importedAudio)rt.importedAudio.pause();
+closeRealTilesBeforeImport();
+};
+let showRealTilesBeforeImport=showRealTiles;
+showRealTiles=function(){
+showRealTilesBeforeImport();
+let title=document.getElementById("rtSongName");
+title.title="Tap to import your song";
+title.onclick=function(e){
+e.preventDefault();e.stopPropagation();
+rtImportSong();
+};
+rtInner.insertAdjacentHTML("beforeend",
+'<div id="rtImportHint">👆 Tap song title to import MP3</div>');
+};
+</script>
