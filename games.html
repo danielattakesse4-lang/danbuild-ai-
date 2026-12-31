@@ -1300,3 +1300,19 @@ oldDrawB1();
 gb.shadowBlur=0;
 };
   </script>
+<script>
+// A little more speed: 35% faster
+loopB1=function(now){
+if(!playingB)return;
+let dt=Math.min(32,now-lastTimeB);
+lastTimeB=now;
+let steps=(dt/16.7)*1.35;
+let saveDx=ballB.dx,saveDy=ballB.dy;
+ballB.dx=saveDx*steps;
+ballB.dy=saveDy*steps;
+moveB1();
+ballB.dx=saveDx;
+ballB.dy=saveDy;
+if(playingB)rafB=requestAnimationFrame(loopB1);
+};
+</script>
