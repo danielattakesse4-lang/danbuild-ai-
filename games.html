@@ -1581,3 +1581,132 @@ clearInterval(timerM);
 closeM1();
 };
 </script>  
+<script>
+document.querySelectorAll("#grid .card").forEach(function(card){
+if(card.textContent.toLowerCase().includes("whack")){
+let clean=card.cloneNode(true);
+card.replaceWith(clean);
+clean.onclick=openW1;
+}
+});
+
+let w1=document.createElement("div");
+w1.innerHTML=`
+<div id="w1box" style="display:none;position:fixed;inset:0;width:100vw;height:100dvh;background:radial-gradient(circle at 50% 8%,#1b5e20,#01040f 68%);z-index:999999;text-align:center;color:white;overflow:hidden;padding:12px;box-sizing:border-box;font-family:Arial">
+<div style="font-size:39px;font-weight:900;font-style:italic;line-height:.95">
+<span style="color:#ff9100;text-shadow:0 3px 0 #e65100,0 0 12px #ff9100,0 0 34px #ff6d00">🔨 DAN WHACK</span><br>
+<span style="color:#69ff2e;text-shadow:0 3px 0 #00b300,0 0 12px #39ff14,0 0 34px #00c853">MOLE 4D ✨</span>
+</div>
+<div style="display:flex;justify-content:space-around;width:92%;margin:13px auto 12px;padding:10px 4px;border:2px solid #69ff2e;border-radius:18px;background:#062b12;font-size:18px;font-weight:bold;box-shadow:0 0 18px #00c853,inset 0 0 16px #1b5e20">
+<span>Score: <b id="w1score" style="color:#ffd600">0</b></span>
+<span>⏰ <b id="w1time" style="color:#ff4081">30</b></span>
+<span>🏆 Best: <b id="w1best" style="color:#ffd600">0</b></span>
+</div>
+<div id="w1grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:min(94vw,50dvh);margin:0 auto;padding:14px;background:linear-gradient(#43a047,#2e7d32);border:3px solid #69ff2e;border-radius:22px;box-shadow:0 0 16px #39ff14,0 0 40px #00c853;box-sizing:border-box"></div>
+<button id="w1start" style="display:block;width:72%;margin:14px auto 9px;background:linear-gradient(#69ff2e,#00b300);color:white;border:2px solid #8dff57;padding:12px;border-radius:18px;font-size:27px;font-weight:900;font-style:italic;box-shadow:0 0 14px #39ff14,0 0 36px #00c853">▶ START</button>
+<button id="w1close" style="display:block;width:72%;margin:0 auto 8px;background:linear-gradient(#ff3355,#c40000);color:white;border:2px solid #ff7a90;padding:12px;border-radius:18px;font-size:27px;font-weight:900;font-style:italic;box-shadow:0 0 14px #ff1744,0 0 36px #d50000">⊗ CLOSE</button>
+<div style="font-size:20px;font-weight:bold;font-style:italic;color:#b9ff8a;text-shadow:0 0 14px #39ff14">🔨 Tap the mole fast!</div>
+</div>`;
+document.body.appendChild(w1);
+
+let scoreW=0,timeW=30,bestW=localStorage.getItem("w1best")||0;
+let moleTimerW=null,countTimerW=null,playingW=false,activeW=-1,goldenW=false;
+
+let gridW=document.getElementById("w1grid");
+for(let i=0;i<9;i++){
+let hole=document.createElement("button");
+hole.textContent="🕳️";
+hole.style.cssText="aspect-ratio:1;border:3px solid #5d4037;border-radius:50%;background:radial-gradient(circle,#3e2723 45%,#795548 72%,#a1887f);font-size:52px;box-shadow:inset 0 10px 22px black,0 0 12px rgba(0,0,0,.6);transition:transform .12s";
+hole.onclick=function(){hitW1(i,hole)};
+gridW.appendChild(hole);
+}
+
+function openW1(){
+let box=document.getElementById("w1box");
+box.style.display="block";
+document.body.style.overflow="hidden";
+if(box.requestFullscreen)box.requestFullscreen().catch(function(){});
+resetW1();
+try{beep(800);vibrate(50)}catch(e){}
+}
+function closeW1(){
+stopW1();
+document.getElementById("w1box").style.display="none";
+document.body.style.overflow="auto";
+if(document.fullscreenElement)document.exitFullscreen();
+}
+document.getElementById("w1close").onclick=closeW1;
+document.getElementById("w1start").onclick=startW1;
+
+function resetW1(){
+stopW1();
+scoreW=0;timeW=30;activeW=-1;
+document.getElementById("w1score").textContent=0;
+document.getElementById("w1time").textContent=30;
+document.getElementById("w1best").textContent=bestW;
+clearMolesW();
+}
+function clearMolesW(){
+gridW.querySelectorAll("button").forEach(function(hole){
+hole.textContent="🕳️";
+hole.style.transform="scale(1)";
+hole.style.boxShadow="inset 0 10px 22px black,0 0 12px rgba(0,0,0,.6)";
+});
+activeW=-1;
+}
+function stopW1(){
+playingW=false;
+clearInterval(moleTimerW);
+clearInterval(countTimerW);
+}
+function startW1(){
+if(playingW)return;
+resetW1();
+playingW=true;
+showMoleW();
+moleTimerW=setInterval(showMoleW,750);
+
+countTimerW=setInterval(function(){
+timeW--;
+document.getElementById("w1time").textContent=timeW;
+if(timeW<=5&&timeW>0){
+try{beep(1000)}catch(e){}
+}
+if(timeW<=0){
+stopW1();
+clearMolesW();
+if(scoreW>bestW){
+bestW=scoreW;
+localStorage.setItem("w1best",bestW);
+document.getElementById("w1best").textContent=bestW;
+}
+try{beep(1400);vibrate(300)}catch(e){}
+alert("⏰ TIME UP! Score: "+scoreW);
+}
+},1000);
+try{beep(700)}catch(e){}
+}
+function showMoleW(){
+clearMolesW();
+activeW=Math.floor(Math.random()*9);
+goldenW=Math.random()<.15;
+let hole=gridW.children[activeW];
+hole.textContent=goldenW?"⭐🐹":"🐹";
+hole.style.fontSize=goldenW?"38px":"58px";
+hole.style.transform="scale(1.08)";
+hole.style.boxShadow=goldenW?"0 0 28px #ffd600,inset 0 10px 22px black":"0 0 20px #ff9100,inset 0 10px 22px black";
+}
+function hitW1(i,hole){
+if(!playingW)return;
+if(i==activeW){
+scoreW+=goldenW?50:10;
+document.getElementById("w1score").textContent=scoreW;
+hole.textContent="💥";
+try{beep(goldenW?1400:950);vibrate(70)}catch(e){}
+activeW=-1;
+setTimeout(showMoleW,180);
+}else{
+try{beep(250);vibrate(40)}catch(e){}
+}
+}
+</script>
