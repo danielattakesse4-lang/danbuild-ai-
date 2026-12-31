@@ -416,3 +416,91 @@ center6.style.height="54px";
 center6.style.lineHeight="54px";
 center6.style.fontSize="30px";
   </script>
+<script>
+// Add Level display
+let levelBox6=document.createElement("div");
+levelBox6.innerHTML='⭐ Level: <b id="s6level" style="color:#ffd600;text-shadow:0 0 12px #ffd600">1</b>';
+levelBox6.style.cssText="display:inline-block;margin-left:8px;padding:7px 16px;border:1px solid #ffd600;border-radius:12px;background:#061a3d;font-size:17px;box-shadow:0 0 16px #ff8f00";
+document.getElementById("s6box").children[2].after(levelBox6);
+
+let golden6=null,goldenTimer6=null;
+
+function spawnGolden6(){
+golden6={x:Math.floor(Math.random()*15),y:Math.floor(Math.random()*15)};
+try{beep(1200);vibrate(100)}catch(e){}
+drawS6();
+clearTimeout(goldenTimer6);
+goldenTimer6=setTimeout(function(){
+golden6=null;
+drawS6();
+},6000);
+}
+
+drawS6=function(){
+for(let y=0;y<15;y++)for(let x=0;x<15;x++){
+g6.fillStyle=(x+y)%2?"#06173d":"#0a2560";
+g6.fillRect(x*24,y*24,24,24);
+}
+g6.font="27px Arial";
+g6.shadowColor="red";g6.shadowBlur=24;
+g6.fillText("🍎",food6.x*24-2,food6.y*24+22);
+if(golden6){
+g6.shadowColor="#ffd600";g6.shadowBlur=30;
+g6.fillText("🍏",golden6.x*24-2,golden6.y*24+22);
+}
+g6.shadowBlur=0;
+snake6.forEach(function(s,i){
+let grad=g6.createLinearGradient(s.x*24,s.y*24,s.x*24+24,s.y*24+24);
+grad.addColorStop(0,"#ccff90");
+grad.addColorStop(.45,"#39ff14");
+grad.addColorStop(1,"#00b300");
+g6.fillStyle=grad;
+g6.shadowColor="#39ff14";g6.shadowBlur=24;
+g6.beginPath();g6.roundRect(s.x*24+2,s.y*24+2,20,20,7);g6.fill();
+g6.shadowBlur=0;
+if(i==0){
+g6.fillStyle="white";
+g6.beginPath();g6.arc(s.x*24+16,s.y*24+8,3.5,0,7);g6.fill();
+g6.beginPath();g6.arc(s.x*24+16,s.y*24+17,3.5,0,7);g6.fill();
+g6.fillStyle="black";
+g6.beginPath();g6.arc(s.x*24+17,s.y*24+8,1.7,0,7);g6.fill();
+g6.beginPath();g6.arc(s.x*24+17,s.y*24+17,1.7,0,7);g6.fill();
+}
+});
+};
+
+moveS6=function(){
+let head={x:snake6[0].x+dx6,y:snake6[0].y+dy6};
+if(head.x<0||head.y<0||head.x>=15||head.y>=15||snake6.some(s=>s.x==head.x&&s.y==head.y)){
+playing6=false;clearInterval(timer6);
+golden6=null;
+try{beep(150);vibrate(300)}catch(e){}
+alert("Game Over! Score: "+score6);
+resetS6();
+document.getElementById("s6level").textContent=1;
+return;
+}
+snake6.unshift(head);
+
+if(golden6&&head.x==golden6.x&&head.y==golden6.y){
+score6+=50;
+golden6=null;
+clearTimeout(goldenTimer6);
+try{beep(1400);vibrate(150)}catch(e){}
+}else if(head.x==food6.x&&head.y==food6.y){
+score6+=10;
+try{beep(900);vibrate(60)}catch(e){}
+food6={x:Math.floor(Math.random()*15),y:Math.floor(Math.random()*15)};
+if(score6>0&&score6%50==0)spawnGolden6();
+if(speed6>90){speed6-=6;clearInterval(timer6);timer6=setInterval(moveS6,speed6)}
+}else{
+snake6.pop();
+}
+
+if(score6>best6){best6=score6;localStorage.setItem("s6best",best6)}
+document.getElementById("s6score").textContent=score6;
+document.getElementById("s6best").textContent=best6;
+document.getElementById("s6level").textContent=Math.floor(score6/50)+1;
+drawS6();
+};
+</script>
