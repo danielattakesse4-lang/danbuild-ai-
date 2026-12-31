@@ -3366,4 +3366,371 @@ showDice();
 fixDiceButton();
 setInterval(fixDiceButton,1000);
   </script>
-
+<style>
+#diceBox2{position:fixed;inset:0;z-index:9999;display:none;background:#07152e}
+#diceInner2{position:absolute;inset:0;overflow:hidden}
+#diceGame2{position:absolute;inset:0}
+#diceGame2 canvas{width:100%!important;height:100%!important;display:block}
+#dicePanel2{position:absolute;left:12px;right:12px;bottom:14px;z-index:5;background:#fff;border:3px solid #ffd400;border-radius:24px;padding:14px;text-align:center;box-shadow:0 10px 28px #0009}
+#diceResult2{font-size:27px;font-weight:900;color:#26324a;min-height:38px}
+#diceRollBtn2{width:100%;border:0;border-radius:999px;padding:17px;background:linear-gradient(90deg,#ff3355,#ff9800,#ffd400);color:#231400;font-size:26px;font-weight:900}
+.diceGuess2{border:3px solid #d7deea;background:#fff;border-radius:16px;padding:11px;margin:4px;font-size:16px;font-weight:900}
+.diceGuess2.selected{background:#6a35ff;color:#fff;border-color:#6a35ff}
+</style>
+<div id="diceBox2"><div id="diceInner2"></div></div>
+<script>
+let dice2On=false,dice2Scene,dice2Camera,dice2Renderer,dice2Meshes=[];
+let dice2Rolling=false,dice2Guess="over";
+function dice2Texture(num){
+let c=document.createElement("canvas");c.width=c.height=256;
+let x=c.getContext("2d"),g=x.createLinearGradient(0,0,256,256);
+g.addColorStop(0,"#fff");g.addColorStop(1,"#dfe6ef");
+x.fillStyle=g;x.fillRect(0,0,256,256);
+x.strokeStyle="#aeb9ca";x.lineWidth=10;x.strokeRect(8,8,240,240);
+let pos={1:[[128,128]],2:[[70,70],[186,186]],3:[[64,64],[128,128],[192,192]],
+4:[[70,70],[186,70],[70,186],[186,186]],
+5:[[66,66],[190,66],[128,128],[66,190],[190,190]],
+6:[[70,58],[186,58],[70,128],[186,128],[70,198],[186,198]]}[num];
+pos.forEach(p=>{
+x.beginPath();x.arc(p[0],p[1],num==1?43:32,0,Math.PI*2);
+x.fillStyle=num==1?"#ff3355":"#101b2d";x.fill();
+});
+let t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;
+}
+function makeDice2(){
+let mats=[3,4,1,6,2,5].map(v=>new THREE.MeshPhysicalMaterial({
+map:dice2Texture(v),roughness:.16,clearcoat:1,clearcoatRoughness:.12}));
+let d=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.8,1.8),mats);
+d.castShadow=true;d.receiveShadow=true;return d;
+}
+function showDice(){
+try{
+let box=document.getElementById("diceBox2");
+box.style.display="block";dice2On=true;dice2Rolling=false;dice2Meshes=[];
+diceInner2.innerHTML=`
+<div id="diceGame2"></div>
+<button class="flappyBack" onclick="closeDice()">← Games</button>
+<div class="flappyCoins">🪙 <span id="dice2CoinHud">${coins}</span></div>
+<div class="spaceHud"><div class="spaceScore">🎲 DICE ROLL 3D</div>
+<div style="font-size:19px;font-weight:900;text-shadow:2px 2px #000">Guess the total and win coins!</div></div>
+<div id="dicePanel2">
+<div id="diceResult2">Choose, then roll!</div>
+<button class="diceGuess2" onclick="setDice2Guess('under',this)">⬇ Under 7</button>
+<button class="diceGuess2" onclick="setDice2Guess('seven',this)">🎯 Exactly 7</button>
+<button class="diceGuess2 selected" onclick="setDice2Guess('over',this)">⬆ Over 7</button>
+<button class="diceGuess2" onclick="setDice2Guess('doubles',this)">🎲 Doubles</button>
+<button id="diceRollBtn2" onclick="rollDice2()">🎲 ROLL DICE</button>
+<div style="font-size:12px;color:#8492a6;margin-top:6px">Built by Daniel Atta Kesse</div>
+</div>`;
+dice2Scene=new THREE.Scene();
+dice2Scene.background=new THREE.Color(0x07152e);
+dice2Scene.fog=new THREE.Fog(0x07152e,18,48);
+dice2Camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,100);
+dice2Camera.position.set(0,6.4,10.5);dice2Camera.lookAt(0,.2,-.4);
+dice2Renderer=new THREE.WebGLRenderer({antialias:true});
+dice2Renderer.setSize(innerWidth,innerHeight);
+dice2Renderer.shadowMap.enabled=true;
+dice2Renderer.outputEncoding=THREE.sRGBEncoding;
+dice2Renderer.toneMapping=THREE.ACESFilmicToneMapping;
+diceGame2.appendChild(dice2Renderer.domElement);
+dice2Scene.add(new THREE.HemisphereLight(0xffffff,0x14532d,1));
+let spot=new THREE.SpotLight(0xffffff,2.2,35,.6,.45,1);
+spot.position.set(-6,13,7);spot.castShadow=true;dice2Scene.add(spot);
+let gold=new THREE.PointLight(0xffd400,1.5,28);
+gold.position.set(6,8,5);dice2Scene.add(gold);
+let felt=canvasTexture("#087f3f",["#066b35","#0a944b","#075e31"]);
+felt.repeat.set(8,8);
+let table=new THREE.Mesh(new THREE.CylinderGeometry(6.4,6.4,.45,48),
+new THREE.MeshStandardMaterial({map:felt,roughness:.95}));
+table.position.y=-.25;table.receiveShadow=true;dice2Scene.add(table);
+let rim=new THREE.Mesh(new THREE.TorusGeometry(6.4,.3,18,80),M(0x6d3b16,.5,.15));
+rim.rotation.x=Math.PI/2;rim.castShadow=true;dice2Scene.add(rim);
+let ring=new THREE.Mesh(new THREE.TorusGeometry(6.55,.12,16,90),M(0xffd400,.22,.9));
+ring.rotation.x=Math.PI/2;ring.position.y=.18;dice2Scene.add(ring);
+[-2.05,2.05].forEach((x,i)=>{
+let d=makeDice2();d.position.set(x,.92,i?.3:-.25);
+d.rotation.set(i?.3:-.2,i?-.5:.5,0);
+dice2Scene.add(d);dice2Meshes.push(d);
+});
+for(let s=0;s<6;s++){
+let a=s/6*Math.PI*2+.35,x=Math.cos(a)*5.65,z=Math.sin(a)*5.65;
+for(let i=0;i<5;i++){
+let chip=new THREE.Mesh(new THREE.CylinderGeometry(.46,.46,.14,30),
+M([0xff3355,0x145cff,0xffd400,0x18a84b,0x8b3dff,0xff9800][s],.35,.08));
+chip.position.set(x,.14+i*.15,z);chip.castShadow=true;dice2Scene.add(chip);
+}
+}
+animateDice2();
+}catch(err){
+alert("Dice error: "+err.message);
+}
+}
+function closeDice(){
+dice2On=false;
+document.getElementById("diceBox2").style.display="none";
+}
+function setDice2Guess(g,btn){
+dice2Guess=g;
+document.querySelectorAll(".diceGuess2").forEach(b=>b.classList.remove("selected"));
+btn.classList.add("selected");beep(650);
+}
+function dice2Target(v){
+return{1:[0,0,0],6:[Math.PI,0,0],2:[-Math.PI/2,0,0],
+5:[Math.PI/2,0,0],3:[0,0,Math.PI/2],4:[0,0,-Math.PI/2]}[v];
+}
+function rollDice2(){
+if(dice2Rolling)return;
+if(coins<10){alert("Not enough coins!");return}
+coins-=10;saveCars();dice2CoinHud.textContent=coins;
+dice2Rolling=true;diceRollBtn2.disabled=true;diceRollBtn2.textContent="🎲 TUMBLING...";
+diceResult2.textContent="The dice are flying!";
+let results=[1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6)];
+let starts=dice2Meshes.map(d=>({x:d.rotation.x,y:d.rotation.y,z:d.rotation.z,
+px:d.position.x,pz:d.position.z}));
+let targets=results.map((v,i)=>{
+let r=dice2Target(v);
+return{x:r[0]+Math.PI*2*(4+i),y:r[1]+Math.PI*2*(3+i),
+z:r[2]+Math.PI*2*(4-i),px:i?2.05:-2.05,pz:i?.3:-.25};
+});
+let start=Date.now();
+function step(){
+let t=Math.min(1,(Date.now()-start)/1750),e=1-Math.pow(1-t,3);
+dice2Meshes.forEach((d,i)=>{
+d.rotation.x=starts[i].x+(targets[i].x-starts[i].x)*e;
+d.rotation.y=starts[i].y+(targets[i].y-starts[i].y)*e;
+d.rotation.z=starts[i].z+(targets[i].z-starts[i].z)*e;
+d.position.x=starts[i].px+(targets[i].px-starts[i].px)*e+
+Math.sin(t*Math.PI*3+i*2)*.85*(1-t);
+d.position.z=starts[i].pz+(targets[i].pz-starts[i].pz)*e+
+Math.cos(t*Math.PI*2+i)*1.05*(1-t);
+d.position.y=.92+Math.sin(t*Math.PI)*3.1+
+Math.abs(Math.sin(t*Math.PI*(4+i)))*.75*(1-t);
+});
+if(t<1){requestAnimationFrame(step);return}
+dice2Meshes.forEach((d,i)=>{
+d.position.set(targets[i].px,.92,targets[i].pz);
+d.rotation.set(targets[i].x,targets[i].y,targets[i].z);
+});
+let total=results[0]+results[1],doubles=results[0]==results[1];
+let won=(dice2Guess=="under"&&total<7)||(dice2Guess=="seven"&&total==7)||
+(dice2Guess=="over"&&total>7)||(dice2Guess=="doubles"&&doubles);
+let mult=dice2Guess=="seven"?5:dice2Guess=="doubles"?6:2;
+let prize=won?10*mult:0;
+if(won){coins+=prize;saveCars();beep(1150)}else beep(220);
+dice2CoinHud.textContent=coins;
+diceResult2.innerHTML=`🎲 ${results[0]} + ${results[1]} = ${total}`+
+(doubles?" DOUBLES!":"")+`<br><span style="color:${won?"#18a84b":"#ff3355"}">`+
+(won?`🎉 You won 🪙 ${prize}!`:"😢 Try again!")+"</span>";
+dice2Rolling=false;diceRollBtn2.disabled=false;diceRollBtn2.textContent="🎲 ROLL AGAIN";
+}
+step();
+}
+function animateDice2(){
+if(!dice2On)return;requestAnimationFrame(animateDice2);
+dice2Renderer.render(dice2Scene,dice2Camera);
+}
+let playBeforeDice2=playGame;
+playGame=function(name){
+if(String(name).toLowerCase().includes("dice")){beep(700);showDice();return}
+playBeforeDice2(name);
+};
+function fixDice2Button(){
+document.querySelectorAll("button").forEach(btn=>{
+let el=btn;
+for(let i=0;i<6&&el;i++){
+if(el.textContent&&el.textContent.includes("Dice Roll")&&
+el.textContent.includes("96k plays")&&btn.textContent.includes("Play")){
+btn.removeAttribute("onclick");
+btn.onclick=function(e){e.preventDefault();e.stopPropagation();showDice()};
+break;
+}
+el=el.parentElement;
+}
+});
+}
+fixDice2Button();setInterval(fixDice2Button,800);
+</script>
+<style>
+#diceBox2{position:fixed;inset:0;z-index:9999;display:none;background:#07152e}
+#diceInner2{position:absolute;inset:0;overflow:hidden}
+#diceGame2{position:absolute;inset:0}
+#diceGame2 canvas{width:100%!important;height:100%!important;display:block}
+#dicePanel2{position:absolute;left:12px;right:12px;bottom:14px;z-index:5;background:#fff;border:3px solid #ffd400;border-radius:24px;padding:14px;text-align:center;box-shadow:0 10px 28px #0009}
+#diceResult2{font-size:27px;font-weight:900;color:#26324a;min-height:38px}
+#diceRollBtn2{width:100%;border:0;border-radius:999px;padding:17px;background:linear-gradient(90deg,#ff3355,#ff9800,#ffd400);color:#231400;font-size:26px;font-weight:900}
+.diceGuess2{border:3px solid #d7deea;background:#fff;border-radius:16px;padding:11px;margin:4px;font-size:16px;font-weight:900}
+.diceGuess2.selected{background:#6a35ff;color:#fff;border-color:#6a35ff}
+</style>
+<div id="diceBox2"><div id="diceInner2"></div></div>
+<script>
+let dice2On=false,dice2Scene,dice2Camera,dice2Renderer,dice2Meshes=[];
+let dice2Rolling=false,dice2Guess="over";
+function dice2Texture(num){
+let c=document.createElement("canvas");c.width=c.height=256;
+let x=c.getContext("2d"),g=x.createLinearGradient(0,0,256,256);
+g.addColorStop(0,"#fff");g.addColorStop(1,"#dfe6ef");
+x.fillStyle=g;x.fillRect(0,0,256,256);
+x.strokeStyle="#aeb9ca";x.lineWidth=10;x.strokeRect(8,8,240,240);
+let pos={1:[[128,128]],2:[[70,70],[186,186]],3:[[64,64],[128,128],[192,192]],
+4:[[70,70],[186,70],[70,186],[186,186]],
+5:[[66,66],[190,66],[128,128],[66,190],[190,190]],
+6:[[70,58],[186,58],[70,128],[186,128],[70,198],[186,198]]}[num];
+pos.forEach(p=>{
+x.beginPath();x.arc(p[0],p[1],num==1?43:32,0,Math.PI*2);
+x.fillStyle=num==1?"#ff3355":"#101b2d";x.fill();
+});
+let t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;
+}
+function makeDice2(){
+let mats=[3,4,1,6,2,5].map(v=>new THREE.MeshPhysicalMaterial({
+map:dice2Texture(v),roughness:.16,clearcoat:1,clearcoatRoughness:.12}));
+let d=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.8,1.8),mats);
+d.castShadow=true;d.receiveShadow=true;return d;
+}
+function showDice(){
+try{
+let box=document.getElementById("diceBox2");
+box.style.display="block";dice2On=true;dice2Rolling=false;dice2Meshes=[];
+diceInner2.innerHTML=`
+<div id="diceGame2"></div>
+<button class="flappyBack" onclick="closeDice()">← Games</button>
+<div class="flappyCoins">🪙 <span id="dice2CoinHud">${coins}</span></div>
+<div class="spaceHud"><div class="spaceScore">🎲 DICE ROLL 3D</div>
+<div style="font-size:19px;font-weight:900;text-shadow:2px 2px #000">Guess the total and win coins!</div></div>
+<div id="dicePanel2">
+<div id="diceResult2">Choose, then roll!</div>
+<button class="diceGuess2" onclick="setDice2Guess('under',this)">⬇ Under 7</button>
+<button class="diceGuess2" onclick="setDice2Guess('seven',this)">🎯 Exactly 7</button>
+<button class="diceGuess2 selected" onclick="setDice2Guess('over',this)">⬆ Over 7</button>
+<button class="diceGuess2" onclick="setDice2Guess('doubles',this)">🎲 Doubles</button>
+<button id="diceRollBtn2" onclick="rollDice2()">🎲 ROLL DICE</button>
+<div style="font-size:12px;color:#8492a6;margin-top:6px">Built by Daniel Atta Kesse</div>
+</div>`;
+dice2Scene=new THREE.Scene();
+dice2Scene.background=new THREE.Color(0x07152e);
+dice2Scene.fog=new THREE.Fog(0x07152e,18,48);
+dice2Camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,100);
+dice2Camera.position.set(0,6.4,10.5);dice2Camera.lookAt(0,.2,-.4);
+dice2Renderer=new THREE.WebGLRenderer({antialias:true});
+dice2Renderer.setSize(innerWidth,innerHeight);
+dice2Renderer.shadowMap.enabled=true;
+dice2Renderer.outputEncoding=THREE.sRGBEncoding;
+dice2Renderer.toneMapping=THREE.ACESFilmicToneMapping;
+diceGame2.appendChild(dice2Renderer.domElement);
+dice2Scene.add(new THREE.HemisphereLight(0xffffff,0x14532d,1));
+let spot=new THREE.SpotLight(0xffffff,2.2,35,.6,.45,1);
+spot.position.set(-6,13,7);spot.castShadow=true;dice2Scene.add(spot);
+let gold=new THREE.PointLight(0xffd400,1.5,28);
+gold.position.set(6,8,5);dice2Scene.add(gold);
+let felt=canvasTexture("#087f3f",["#066b35","#0a944b","#075e31"]);
+felt.repeat.set(8,8);
+let table=new THREE.Mesh(new THREE.CylinderGeometry(6.4,6.4,.45,48),
+new THREE.MeshStandardMaterial({map:felt,roughness:.95}));
+table.position.y=-.25;table.receiveShadow=true;dice2Scene.add(table);
+let rim=new THREE.Mesh(new THREE.TorusGeometry(6.4,.3,18,80),M(0x6d3b16,.5,.15));
+rim.rotation.x=Math.PI/2;rim.castShadow=true;dice2Scene.add(rim);
+let ring=new THREE.Mesh(new THREE.TorusGeometry(6.55,.12,16,90),M(0xffd400,.22,.9));
+ring.rotation.x=Math.PI/2;ring.position.y=.18;dice2Scene.add(ring);
+[-2.05,2.05].forEach((x,i)=>{
+let d=makeDice2();d.position.set(x,.92,i?.3:-.25);
+d.rotation.set(i?.3:-.2,i?-.5:.5,0);
+dice2Scene.add(d);dice2Meshes.push(d);
+});
+for(let s=0;s<6;s++){
+let a=s/6*Math.PI*2+.35,x=Math.cos(a)*5.65,z=Math.sin(a)*5.65;
+for(let i=0;i<5;i++){
+let chip=new THREE.Mesh(new THREE.CylinderGeometry(.46,.46,.14,30),
+M([0xff3355,0x145cff,0xffd400,0x18a84b,0x8b3dff,0xff9800][s],.35,.08));
+chip.position.set(x,.14+i*.15,z);chip.castShadow=true;dice2Scene.add(chip);
+}
+}
+animateDice2();
+}catch(err){
+alert("Dice error: "+err.message);
+}
+}
+function closeDice(){
+dice2On=false;
+document.getElementById("diceBox2").style.display="none";
+}
+function setDice2Guess(g,btn){
+dice2Guess=g;
+document.querySelectorAll(".diceGuess2").forEach(b=>b.classList.remove("selected"));
+btn.classList.add("selected");beep(650);
+}
+function dice2Target(v){
+return{1:[0,0,0],6:[Math.PI,0,0],2:[-Math.PI/2,0,0],
+5:[Math.PI/2,0,0],3:[0,0,Math.PI/2],4:[0,0,-Math.PI/2]}[v];
+}
+function rollDice2(){
+if(dice2Rolling)return;
+if(coins<10){alert("Not enough coins!");return}
+coins-=10;saveCars();dice2CoinHud.textContent=coins;
+dice2Rolling=true;diceRollBtn2.disabled=true;diceRollBtn2.textContent="🎲 TUMBLING...";
+diceResult2.textContent="The dice are flying!";
+let results=[1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6)];
+let starts=dice2Meshes.map(d=>({x:d.rotation.x,y:d.rotation.y,z:d.rotation.z,
+px:d.position.x,pz:d.position.z}));
+let targets=results.map((v,i)=>{
+let r=dice2Target(v);
+return{x:r[0]+Math.PI*2*(4+i),y:r[1]+Math.PI*2*(3+i),
+z:r[2]+Math.PI*2*(4-i),px:i?2.05:-2.05,pz:i?.3:-.25};
+});
+let start=Date.now();
+function step(){
+let t=Math.min(1,(Date.now()-start)/1750),e=1-Math.pow(1-t,3);
+dice2Meshes.forEach((d,i)=>{
+d.rotation.x=starts[i].x+(targets[i].x-starts[i].x)*e;
+d.rotation.y=starts[i].y+(targets[i].y-starts[i].y)*e;
+d.rotation.z=starts[i].z+(targets[i].z-starts[i].z)*e;
+d.position.x=starts[i].px+(targets[i].px-starts[i].px)*e+
+Math.sin(t*Math.PI*3+i*2)*.85*(1-t);
+d.position.z=starts[i].pz+(targets[i].pz-starts[i].pz)*e+
+Math.cos(t*Math.PI*2+i)*1.05*(1-t);
+d.position.y=.92+Math.sin(t*Math.PI)*3.1+
+Math.abs(Math.sin(t*Math.PI*(4+i)))*.75*(1-t);
+});
+if(t<1){requestAnimationFrame(step);return}
+dice2Meshes.forEach((d,i)=>{
+d.position.set(targets[i].px,.92,targets[i].pz);
+d.rotation.set(targets[i].x,targets[i].y,targets[i].z);
+});
+let total=results[0]+results[1],doubles=results[0]==results[1];
+let won=(dice2Guess=="under"&&total<7)||(dice2Guess=="seven"&&total==7)||
+(dice2Guess=="over"&&total>7)||(dice2Guess=="doubles"&&doubles);
+let mult=dice2Guess=="seven"?5:dice2Guess=="doubles"?6:2;
+let prize=won?10*mult:0;
+if(won){coins+=prize;saveCars();beep(1150)}else beep(220);
+dice2CoinHud.textContent=coins;
+diceResult2.innerHTML=`🎲 ${results[0]} + ${results[1]} = ${total}`+
+(doubles?" DOUBLES!":"")+`<br><span style="color:${won?"#18a84b":"#ff3355"}">`+
+(won?`🎉 You won 🪙 ${prize}!`:"😢 Try again!")+"</span>";
+dice2Rolling=false;diceRollBtn2.disabled=false;diceRollBtn2.textContent="🎲 ROLL AGAIN";
+}
+step();
+}
+function animateDice2(){
+if(!dice2On)return;requestAnimationFrame(animateDice2);
+dice2Renderer.render(dice2Scene,dice2Camera);
+}
+let playBeforeDice2=playGame;
+playGame=function(name){
+if(String(name).toLowerCase().includes("dice")){beep(700);showDice();return}
+playBeforeDice2(name);
+};
+function fixDice2Button(){
+document.querySelectorAll("button").forEach(btn=>{
+let el=btn;
+for(let i=0;i<6&&el;i++){
+if(el.textContent&&el.textContent.includes("Dice Roll")&&
+el.textContent.includes("96k plays")&&btn.textContent.includes("Play")){
+btn.removeAttribute("onclick");
+btn.onclick=function(e){e.preventDefault();e.stopPropagation();showDice()};
+break;
+}
+el=el.parentElement;
+}
+});
+}
+fixDice2Button();setInterval(fixDice2Button,800);
+</script>
