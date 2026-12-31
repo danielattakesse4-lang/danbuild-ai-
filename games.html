@@ -2482,3 +2482,62 @@ baskCamera.lookAt(baskAimX*.2,2.25,-8);
 baskRenderer.render(baskScene,baskCamera);
 };
 </script>
+<style>
+#pianoBgMenu{margin:10px 0 16px}
+.bgGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.bgBtn{height:58px;border:3px solid #d9dee7;border-radius:16px;color:#fff;font-weight:900;text-shadow:2px 2px #0008}
+.bgBtn.selected{border-color:#00c8e6;outline:3px solid #16263f;transform:scale(1.04)}
+</style>
+<script>
+Object.assign(pianoSongs,{
+yankee:{name:"YANKEE DOODLE",notes:[523,523,587,659,523,659,587,392,523,523,587,659,523,494,523,523,523,587,659,698,659,587,523,494,440,392,440,494,523,523]},
+london:{name:"LONDON BRIDGE",notes:[784,880,784,698,659,698,784,587,659,698,659,698,784,784,880,784,698,659,698,784,587,784,659,523]},
+rowboat:{name:"ROW YOUR BOAT",notes:[523,523,523,587,659,659,587,659,698,784,1047,1047,1047,784,784,784,659,659,659,523,523,523,784,698,659,587,523]},
+auld:{name:"AULD LANG SYNE",notes:[392,523,523,523,659,587,523,587,659,523,523,659,784,880,784,659,587,523,587,659,523,440,440,392,523,494,523]},
+greensleeves:{name:"GREENSLEEVES",notes:[440,523,587,659,698,659,587,494,392,440,494,523,440,440,415,440,494,415,330,440,523,587,659,698,659,587,494,392,440,494,523,440]},
+grace:{name:"AMAZING GRACE",notes:[392,523,659,523,659,587,523,440,392,392,523,659,523,659,587,784,659,523,659,587,523,440,392,440,523]},
+minuet:{name:"MINUET IN G",notes:[587,392,440,494,523,587,392,392,659,523,587,659,698,392,392,523,587,523,494,440,494,523,587,659,523,440,494,440,415,494,440]},
+spring:{name:"SPRING VIVALDI",notes:[659,784,659,587,659,494,587,659,784,880,784,659,587,659,494,440,494,523,587,659,587,523,494,440,494,587,659]}
+});
+const pianoThemes={
+classic:{name:"CLASSIC",board:"linear-gradient(90deg,#ffffff 0 25%,#f2f5fa 25% 50%,#ffffff 50% 75%,#f2f5fa 75%)",tile:"linear-gradient(180deg,#16263f,#050d1d)",lane:"#d9dee7"},
+ocean:{name:"OCEAN 🌊",board:"linear-gradient(180deg,#b8f3ff,#4db8ff 55%,#0756b8)",tile:"linear-gradient(180deg,#063b7a,#021d42)",lane:"#ffffff88"},
+sunset:{name:"SUNSET 🌇",board:"linear-gradient(180deg,#ffe29a,#ff9a76 45%,#c94b8a 78%,#4b2a85)",tile:"linear-gradient(180deg,#32124d,#12051f)",lane:"#ffffff77"},
+galaxy:{name:"GALAXY 🌌",board:"radial-gradient(circle at 25% 20%,#ffffff 0 2px,transparent 3px),radial-gradient(circle at 75% 35%,#ffd400 0 2px,transparent 3px),linear-gradient(180deg,#16083d,#3b1470 55%,#071a3d)",tile:"linear-gradient(180deg,#00c8e6,#5b2ee5)",lane:"#ffffff55"},
+candy:{name:"CANDY 🍭",board:"linear-gradient(90deg,#ffe3f2 0 25%,#fff3c9 25% 50%,#dff7ff 50% 75%,#e6ffe9 75%)",tile:"linear-gradient(180deg,#ff5fa2,#c4006b)",lane:"#ffffff"},
+forest:{name:"FOREST 🌲",board:"linear-gradient(180deg,#d8ffd0,#67c96f 55%,#176b35)",tile:"linear-gradient(180deg,#173d24,#061f10)",lane:"#ffffff77"},
+gold:{name:"GOLD 👑",board:"linear-gradient(180deg,#fff6c9,#ffd76a 55%,#b8860b)",tile:"linear-gradient(180deg,#4a2c00,#1d1000)",lane:"#ffffff99"},
+neon:{name:"NEON 💜",board:"linear-gradient(180deg,#050510,#1b0533 55%,#001d33)",tile:"linear-gradient(180deg,#00f5ff,#7b2cff)",lane:"#00f5ff88"}
+};
+let pianoTheme=localStorage.getItem("danielPianoTheme")||"classic";
+function applyPianoTheme(key,btn){
+pianoTheme=key;localStorage.setItem("danielPianoTheme",key);
+let theme=pianoThemes[key],board=document.getElementById("pianoBoard");
+if(board)board.style.background=theme.board;
+let style=document.getElementById("pianoThemeStyle");
+if(!style){style=document.createElement("style");style.id="pianoThemeStyle";document.head.appendChild(style)}
+style.textContent=`
+.pianoTile{background:${theme.tile}!important}
+.pianoLane{border-right-color:${theme.lane}!important}
+.pianoTile.hit{background:linear-gradient(180deg,#7dff8a,#18a84b)!important}
+.pianoTile.wrong{background:linear-gradient(180deg,#ff8095,#d4002e)!important}`;
+document.querySelectorAll(".bgBtn").forEach(b=>b.classList.remove("selected"));
+if(btn)btn.classList.add("selected");
+beep(760);
+}
+let showPianoBeforeThemes=showPiano;
+showPiano=function(){
+showPianoBeforeThemes();
+let menu=document.getElementById("pianoSongMenu");
+if(menu){
+menu.insertAdjacentHTML("afterbegin",`
+<div id="pianoBgMenu"><h2>🎨 Piano Background</h2><div class="bgGrid">
+${Object.keys(pianoThemes).map(key=>`
+<button class="bgBtn ${key==pianoTheme?"selected":""}"
+style="background:${pianoThemes[key].board}"
+onclick="applyPianoTheme('${key}',this)">${pianoThemes[key].name}</button>`).join("")}
+</div></div>`);
+}
+applyPianoTheme(pianoTheme);
+};
+                                     </script>
