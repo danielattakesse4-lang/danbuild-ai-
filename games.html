@@ -3049,3 +3049,83 @@ if(e.key==="Enter")checkRtSecret();
 });
 };
 </script>
+<style>
+#rtLevelBox{position:absolute;top:132px;left:14px;z-index:12;background:#101b2dee;color:#fff;border-radius:18px;padding:10px 14px;min-width:150px;box-shadow:0 7px 18px #0005}
+#rtLevelText{font-size:20px;font-weight:900}
+#rtLevelBarWrap{height:10px;background:#ffffff33;border-radius:999px;overflow:hidden;margin-top:7px}
+#rtLevelBar{height:100%;width:0;background:linear-gradient(90deg,#00c8e6,#7dff8a,#ffd400);border-radius:999px;transition:width .25s}
+#rtLevelMsg{position:absolute;top:230px;left:0;right:0;z-index:13;text-align:center;font-size:42px;font-weight:900;color:#ffd400;text-shadow:3px 3px #16263f;pointer-events:none}
+</style>
+<script>
+Object.assign(rtSongs,{
+afrobeat:["🔥 AFROBEAT TREND",[523,659,784,659,880,784,659,587,523,659,784,880,784,659,587,523,440,523,659,784,659,587,523,440]],
+amapiano:["🎹 AMAPIANO VIBE",[440,440,523,659,587,523,440,392,440,440,523,659,784,659,587,523,349,440,523,587,523,440,392,330]],
+drill:["💥 DRILL BEAT",[330,330,392,330,294,330,440,392,330,330,392,494,440,392,330,294,262,294,330,392,330,294,247,262]],
+popstar:["⭐ POP STAR",[659,784,880,784,659,587,659,784,880,1047,880,784,659,784,880,784,698,659,587,523,587,659,784,659]],
+dance:["🪩 DANCE PARTY",[523,523,784,784,880,784,659,784,523,523,784,784,698,659,587,523,440,440,659,659,784,659,587,523]],
+hiphop:["🎤 HIP-HOP FLOW",[392,392,466,392,523,466,392,349,392,392,466,587,523,466,392,349,311,349,392,466,392,349,311,294]],
+rnb:["💜 R&B LOVE",[440,523,659,587,523,440,392,440,523,659,784,659,587,523,440,392,349,440,523,587,523,440,392,330]],
+gospel:["🙏 GOSPEL JOY",[523,659,784,1047,880,784,659,784,880,784,659,587,523,659,784,880,784,659,587,523,440,523,587,523]],
+reggae:["🌴 REGGAE SUN",[392,523,659,523,440,523,659,523,349,440,587,440,392,523,659,784,659,523,440,392,330,392,440,392]],
+edm:["⚡ EDM DROP",[440,440,440,880,784,659,784,880,440,440,440,880,1047,880,784,659,392,392,392,784,659,587,659,784]]
+});
+rt.level=1;
+function rtUpdateLevel(){
+let newLevel=Math.floor(rt.score/20)+1;
+let progress=(rt.score%20)/20*100;
+let text=document.getElementById("rtLevelText");
+let bar=document.getElementById("rtLevelBar");
+if(text)text.textContent="⭐ LEVEL "+newLevel;
+if(bar)bar.style.width=progress+"%";
+if(newLevel>rt.level){
+rt.level=newLevel;
+let reward=newLevel*100;
+coins+=reward;saveCars();
+let coinEl=document.getElementById("rtCoins");
+if(coinEl)coinEl.textContent=coins;
+let msg=document.getElementById("rtLevelMsg");
+if(msg){
+msg.textContent="🎉 LEVEL "+newLevel+"! +🪙"+reward;
+setTimeout(()=>msg.textContent="",1600);
+}
+beep(1250);
+}
+}
+let rtScoreTileBeforeLevels=rtScoreTile;
+rtScoreTile=function(tile){
+rtScoreTileBeforeLevels(tile);
+rtUpdateLevel();
+};
+rtAnimate=function(){
+if(!rt.on)return;requestAnimationFrame(rtAnimate);
+if(rt.holding){
+let progress=Math.min(100,(Date.now()-rt.holdStart)/6);
+rt.holding.el.querySelector(".fill").style.height=progress+"%";
+if(progress>=100){let tile=rt.holding;rt.holding=null;rt.score++;rtScoreTile(tile)}
+}
+if(!rt.started)return;
+let levelSpeed=1+(rt.level-1)*.16;
+let speed=(3.1+rt.score*.04)*rt.speed*levelSpeed;
+rt.tiles.forEach(t=>{t.y+=speed;t.el.style.top=t.y+"px"});
+let missed=rt.tiles.find(t=>!t.hit&&t!==rt.holding&&t.y>innerHeight);
+if(missed){missed.el.classList.add("wrong");rtGameOver("😮 You missed a tile!");return}
+rt.tiles=rt.tiles.filter(t=>{
+if(t.y>innerHeight+t.h+20){t.el.remove();return false}return true;
+});
+let highest=Math.min(...rt.tiles.map(t=>t.y));
+if(highest>-innerHeight*.02)rtSpawn(highest-innerHeight*.25);
+};
+let showRealTilesBeforeLevels=showRealTiles;
+showRealTiles=function(){
+rt.level=1;
+showRealTilesBeforeLevels();
+rtInner.insertAdjacentHTML("beforeend",`
+<div id="rtLevelBox">
+<div id="rtLevelText">⭐ LEVEL 1</div>
+<div id="rtLevelBarWrap"><div id="rtLevelBar"></div></div>
+<small>20 tiles = next level</small>
+</div>
+<div id="rtLevelMsg"></div>`);
+rtUpdateLevel();
+};
+</script>
