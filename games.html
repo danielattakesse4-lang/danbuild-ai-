@@ -2724,3 +2724,214 @@ let highest=Math.min(...pianoTiles.map(t=>t.y));
 if(highest>-innerHeight*.02)spawnRealPianoTile(highest-innerHeight*.20);
 }
 </script>
+<style>
+#rtBox{padding:0;background:#000;z-index:999}
+#rtBox .box{max-width:none;width:100%;height:100%;margin:0;border-radius:0;padding:0;position:relative;overflow:hidden;background:#fff}
+#rtBoard{position:absolute;inset:0;touch-action:none;overflow:hidden}
+.rtLane{position:absolute;top:0;bottom:0;width:25%;border-right:2px solid #cfd6e2;background:rgba(255,255,255,.72)}
+.rtTile{position:absolute;width:25%;background:linear-gradient(180deg,#1b2b47,#020914);border-radius:7px;box-shadow:inset 0 -10px 20px #0009;z-index:3;overflow:hidden}
+.rtTile .fill{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(180deg,#7dff8a,#12a84b)}
+.rtTile.hit{background:#9aa7ba}.rtTile.wrong{background:#ff1744}
+#rtScore{position:absolute;top:66px;left:0;right:0;z-index:7;text-align:center;font-size:64px;font-weight:900;color:#00c8e6;text-shadow:3px 3px #fff;pointer-events:none}
+#rtSongName{position:absolute;top:140px;left:12px;z-index:7;background:#ffffffdd;color:#26324a;border-radius:999px;padding:8px 13px;font-weight:900;max-width:56%}
+#rtTop{position:absolute;top:140px;right:12px;z-index:7;background:#fff1d6;color:#ff8a00;border-radius:999px;padding:8px 13px;font-weight:900}
+#rtHint{position:absolute;left:0;right:0;bottom:32px;z-index:7;text-align:center;font-size:23px;font-weight:900;color:#26324a;text-shadow:2px 2px #fff;pointer-events:none}
+#rtMenu{position:absolute;left:12px;right:12px;top:182px;z-index:8;background:#ffffffee;border-radius:22px;padding:12px;max-height:57%;overflow-y:auto;box-shadow:0 10px 28px #0007}
+#rtMenu h3{margin:9px 4px;color:#16263f}
+.rtGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rtSongBtn,.rtBgBtn{border:2px solid #d9dee7;border-radius:15px;padding:12px 7px;font-weight:900;color:#26324a;background:#fff}
+.rtBgBtn{height:56px;color:#fff;text-shadow:2px 2px #0008}
+.rtSongBtn.selected,.rtBgBtn.selected{outline:3px solid #00c8e6;background:#16263f;color:#fff}
+#rtReady{width:100%;border:0;border-radius:999px;background:linear-gradient(180deg,#7dff8a,#07962e);color:#fff;font-size:24px;font-weight:900;padding:16px;margin-top:12px}
+</style>
+<div class="modal" id="rtBox"><div class="box" id="rtInner"></div></div>
+<script>
+window.rtSongs={
+fur:["FÜR ELISE",[659,622,659,622,659,494,587,523,440,262,330,440,494,330,415,494,523,330,659,622,659,494,587,523,440]],
+twinkle:["TWINKLE STAR",[523,523,784,784,880,880,784,698,698,659,659,587,587,523,784,784,698,698,659,659,587]],
+ode:["ODE TO JOY",[659,659,698,784,784,698,659,587,523,523,587,659,659,587,587,659,659,698,784,784,698,659,587,523]],
+jingle:["JINGLE BELLS",[659,659,659,659,659,659,659,784,523,587,659,698,698,698,698,659,659,659,659,587,587,659,587,784]],
+birthday:["HAPPY BIRTHDAY",[392,392,440,392,523,494,392,392,440,392,587,523,392,392,784,659,523,494,440,698,698,659,523,587,523]],
+mary:["MARY HAD A LAMB",[659,587,523,587,659,659,659,587,587,587,659,784,784,659,587,523,587,659,659,659,587,587,659,587,523]],
+canon:["CANON IN D",[740,659,587,554,494,440,494,554,587,554,494,440,392,370,392,440,494,440,392,370,330,294,330,370]],
+turkish:["TURKISH MARCH",[494,440,415,440,523,587,523,494,659,698,659,622,659,880,784,740,659,587,523,494,440,415,440]],
+moonlight:["MOONLIGHT",[415,523,659,415,523,659,415,523,659,440,554,659,440,554,659,415,523,659,392,494,587,392,494,587]],
+river:["RIVER FLOWS",[440,659,880,659,440,659,880,659,392,587,784,587,392,587,784,587,349,523,698,523,349,523,698,523]],
+lightly:["LIGHTLY ROW",[523,659,784,784,659,784,880,784,698,587,659,698,784,659,523,587,659,587,523,494,523,587,659,698]],
+oldmac:["OLD MACDONALD",[392,392,392,294,330,330,294,494,494,440,440,392,587,392,392,392,294,330,330,294,494,494,440,440,392]],
+frere:["FRÈRE JACQUES",[523,587,659,523,523,587,659,523,659,698,784,659,698,784,784,880,784,698,659,523,523,392,523]],
+yankee:["YANKEE DOODLE",[523,523,587,659,523,659,587,392,523,523,587,659,523,494,523,523,587,659,698,659,587,523,494,440,392]],
+london:["LONDON BRIDGE",[784,880,784,698,659,698,784,587,659,698,659,698,784,784,880,784,698,659,698,784,587,784,659,523]],
+rowboat:["ROW YOUR BOAT",[523,523,523,587,659,659,587,659,698,784,1047,1047,1047,784,784,784,659,659,659,523,523,523,784,698,659,587,523]],
+auld:["AULD LANG SYNE",[392,523,523,523,659,587,523,587,659,523,523,659,784,880,784,659,587,523,587,659,523,440,440,392,523,494,523]],
+greensleeves:["GREENSLEEVES",[440,523,587,659,698,659,587,494,392,440,494,523,440,440,415,440,494,415,330,440,523,587,659,698]],
+grace:["AMAZING GRACE",[392,523,659,523,659,587,523,440,392,392,523,659,523,659,587,784,659,523,659,587,523,440,392,440,523]],
+minuet:["MINUET IN G",[587,392,440,494,523,587,392,392,659,523,587,659,698,392,392,523,587,523,494,440,494,523,587,659,523,440]]
+};
+window.rtThemes={
+classic:["CLASSIC","linear-gradient(90deg,#fff 0 25%,#f2f5fa 25% 50%,#fff 50% 75%,#f2f5fa 75%)"],
+ocean:["OCEAN 🌊","linear-gradient(180deg,#b8f3ff,#4db8ff 55%,#0756b8)"],
+sunset:["SUNSET 🌇","linear-gradient(180deg,#ffe29a,#ff9a76 45%,#c94b8a 78%,#4b2a85)"],
+galaxy:["GALAXY 🌌","linear-gradient(180deg,#16083d,#3b1470 55%,#071a3d)"],
+candy:["CANDY 🍭","linear-gradient(90deg,#ffe3f2 0 25%,#fff3c9 25% 50%,#dff7ff 50% 75%,#e6ffe9 75%)"],
+forest:["FOREST 🌲","linear-gradient(180deg,#d8ffd0,#67c96f 55%,#176b35)"],
+gold:["GOLD 👑","linear-gradient(180deg,#fff6c9,#ffd76a 55%,#b8860b)"],
+neon:["NEON 💜","linear-gradient(180deg,#050510,#1b0533 55%,#001d33)"]
+};
+window.rt={on:false,started:false,tiles:[],score:0,note:0,song:"fur",
+theme:localStorage.getItem("rtTheme")||"classic",speed:1,holding:null,holdStart:0,
+top:Number(localStorage.getItem("rtTop")||0),audio:null};
+function rtPlayNote(freq){
+try{
+rt.audio=rt.audio||new(window.AudioContext||window.webkitAudioContext)();
+let now=rt.audio.currentTime,osc=rt.audio.createOscillator(),gain=rt.audio.createGain();
+osc.type="triangle";osc.frequency.value=freq;
+gain.gain.setValueAtTime(.35,now);
+gain.gain.exponentialRampToValueAtTime(.001,now+.85);
+osc.connect(gain);gain.connect(rt.audio.destination);
+osc.start(now);osc.stop(now+.9);
+}catch(e){beep(freq)}
+}
+function showRealTiles(){
+openBox("rtBox");rt.on=true;rt.started=false;rt.tiles=[];rt.score=0;rt.note=0;rt.holding=null;
+rtInner.innerHTML=`
+<div id="rtBoard">
+<div class="rtLane" style="left:0"></div><div class="rtLane" style="left:25%"></div>
+<div class="rtLane" style="left:50%"></div><div class="rtLane" style="left:75%"></div>
+</div>
+<button class="flappyBack" onclick="closeRealTiles()">← Games</button>
+<div class="flappyCoins">🪙 <span id="rtCoins">${coins}</span></div>
+<div id="rtScore">0</div>
+<div id="rtSongName">🎵 ${rtSongs[rt.song][0]}</div>
+<div id="rtTop">TOP: ${rt.top}</div>
+<div id="rtHint">👆 Tap the first black tile to start</div>
+<div id="rtMenu">
+<h3>🎨 Background</h3><div class="rtGrid">
+${Object.keys(rtThemes).map(k=>`<button class="rtBgBtn ${k==rt.theme?"selected":""}"
+style="background:${rtThemes[k][1]}" onclick="rtSetTheme('${k}',this)">${rtThemes[k][0]}</button>`).join("")}
+</div>
+<h3>🎵 Songs (20)</h3><div class="rtGrid">
+${Object.keys(rtSongs).map(k=>`<button class="rtSongBtn ${k==rt.song?"selected":""}"
+onclick="rtSetSong('${k}',this)">🎹 ${rtSongs[k][0]}</button>`).join("")}
+</div>
+<h3>⚡ Speed</h3>
+${[1,2,3,4,5].map(s=>`<button class="speedBtn ${s==rt.speed?"selected":""}"
+onclick="rtSetSpeed(${s},this)">${s}x</button>`).join(" ")}
+<button id="rtReady" onclick="rtReady()">▶ READY</button>
+<p>Built by Daniel Atta Kesse</p>
+</div>`;
+let board=document.getElementById("rtBoard");
+board.style.background=rtThemes[rt.theme][1];
+board.addEventListener("pointerdown",rtTap);
+board.addEventListener("pointerup",rtRelease);
+board.addEventListener("pointercancel",rtRelease);
+for(let i=0;i<6;i++)rtSpawn(innerHeight*.76-i*innerHeight*.20);
+rtAnimate();
+}
+function closeRealTiles(){rt.on=false;rt.started=false;closeBox("rtBox")}
+function rtReady(){document.getElementById("rtMenu").style.display="none";beep(700)}
+function rtSetTheme(key,btn){
+rt.theme=key;localStorage.setItem("rtTheme",key);
+document.getElementById("rtBoard").style.background=rtThemes[key][1];
+document.querySelectorAll(".rtBgBtn").forEach(b=>b.classList.remove("selected"));
+btn.classList.add("selected");
+}
+function rtSetSong(key,btn){
+rt.song=key;rt.note=0;
+document.querySelectorAll(".rtSongBtn").forEach(b=>b.classList.remove("selected"));
+btn.classList.add("selected");
+document.getElementById("rtSongName").textContent="🎵 "+rtSongs[key][0];
+rtPlayNote(rtSongs[key][1][0]);
+}
+function rtSetSpeed(speed,btn){
+rt.speed=speed;
+document.querySelectorAll("#rtMenu .speedBtn").forEach(b=>b.classList.remove("selected"));
+btn.classList.add("selected");beep(650);
+}
+function rtSpawn(y){
+let board=document.getElementById("rtBoard");if(!board)return;
+let lane=Math.floor(Math.random()*4),last=rt.tiles[rt.tiles.length-1];
+if(last&&last.lane==lane&&Math.random()<.7)lane=(lane+1+Math.floor(Math.random()*3))%4;
+let type=Math.random()<.16?"long":Math.random()<.13?"double":"normal";
+let lanes=type=="double"?[lane,(lane+2)%4]:[lane];
+lanes.forEach(l=>{
+let el=document.createElement("div");
+el.className="rtTile";el.innerHTML='<div class="fill"></div>';
+el.style.left=l*25+"%";el.style.top=y+"px";
+el.style.height=(type=="long"?38:19)+"%";
+board.appendChild(el);
+rt.tiles.push({el:el,lane:l,y:y,h:innerHeight*(type=="long"?.38:.19),hit:false,type:type});
+});
+}
+function rtScoreTile(tile){
+tile.hit=true;tile.el.classList.add("hit");rt.score++;
+document.getElementById("rtScore").textContent=rt.score;
+let notes=rtSongs[rt.song][1];
+rtPlayNote(notes[rt.note%notes.length]);rt.note++;
+if(rt.score%10==0){coins+=30;saveCars();document.getElementById("rtCoins").textContent=coins}
+}
+function rtTap(e){
+let menu=document.getElementById("rtMenu");
+if(menu&&menu.style.display!="none")return;
+e.preventDefault();
+let lane=Math.min(3,Math.floor(e.clientX/innerWidth*4));
+let unhit=rt.tiles.filter(t=>!t.hit).sort((a,b)=>b.y-a.y);
+let lowest=unhit.length?unhit[0].y:-9999;
+let tile=unhit.find(t=>t.lane==lane&&Math.abs(t.y-lowest)<10&&e.clientY>=t.y&&e.clientY<=t.y+t.h);
+if(!tile){if(rt.started)rtGameOver("❌ Wrong tile!");return}
+if(!rt.started){rt.started=true;document.getElementById("rtHint").textContent=""}
+if(tile.type=="long"){
+rt.holding=tile;rt.holdStart=Date.now();
+let notes=rtSongs[rt.song][1];rtPlayNote(notes[rt.note%notes.length]);rt.note++;
+}else rtScoreTile(tile);
+}
+function rtRelease(){
+if(!rt.holding)return;
+let tile=rt.holding,held=Date.now()-rt.holdStart;rt.holding=null;
+if(held>=450){tile.el.querySelector(".fill").style.height="100%";rt.score++;rtScoreTile(tile)}
+else rtGameOver("⭐ Hold the long tile longer!");
+}
+function rtGameOver(reason){
+if(!rt.started)return;rt.started=false;beep(170);
+if(rt.score>rt.top){rt.top=rt.score;localStorage.setItem("rtTop",rt.top)}
+let earned=Math.floor(rt.score/2);coins+=earned;saveCars();
+setTimeout(()=>{
+alert("🎹 "+reason+"\nScore: "+rt.score+"\nTop: "+rt.top+"\nCoins won: 🪙 "+earned);
+showRealTiles();
+},250);
+}
+function rtAnimate(){
+if(!rt.on)return;requestAnimationFrame(rtAnimate);
+if(rt.holding){
+let progress=Math.min(100,(Date.now()-rt.holdStart)/6);
+rt.holding.el.querySelector(".fill").style.height=progress+"%";
+if(progress>=100){let tile=rt.holding;rt.holding=null;rt.score++;rtScoreTile(tile)}
+}
+if(!rt.started)return;
+let speed=(3+rt.score*.05)*rt.speed;
+rt.tiles.forEach(t=>{t.y+=speed;t.el.style.top=t.y+"px"});
+let missed=rt.tiles.find(t=>!t.hit&&t!==rt.holding&&t.y>innerHeight);
+if(missed){missed.el.classList.add("wrong");rtGameOver("😮 You missed a tile!");return}
+rt.tiles=rt.tiles.filter(t=>{
+if(t.y>innerHeight+t.h+20){t.el.remove();return false}return true;
+});
+let highest=Math.min(...rt.tiles.map(t=>t.y));
+if(highest>-innerHeight*.02)rtSpawn(highest-innerHeight*.20);
+}
+function addRealTilesCard(){
+if(document.getElementById("realTilesCard"))return true;
+let elements=[...document.querySelectorAll("div")];
+let card=elements.filter(el=>el.textContent.includes("Piano Keys")&&
+el.textContent.includes("plays")&&el.querySelector("button"))
+.sort((a,b)=>a.textContent.length-b.textContent.length)[0];
+if(!card||!card.parentElement)return false;
+let clone=card.cloneNode(true);clone.id="realTilesCard";
+clone.innerHTML=clone.innerHTML.replaceAll("Piano Keys","Piano Tiles").replace("Music","Tiles • 20 Songs");
+let btn=clone.querySelector("button");
+btn.removeAttribute("onclick");btn.onclick=function(){beep(700);showRealTiles()};
+card.parentElement.insertBefore(clone,card.nextSibling);
+return true;
+}
+let rtCardTimer=setInterval(()=>{if(addRealTilesCard())clearInterval(rtCardTimer)},500);
+setTimeout(()=>clearInterval(rtCardTimer),15000);
+</script>
