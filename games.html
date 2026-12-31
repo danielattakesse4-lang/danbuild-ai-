@@ -1440,4 +1440,144 @@ firstM=null;secondM=null;lockM=false;
 }
 }
   </script>
-  
+<script>
+let timerM=null,timeLeftM=90;
+
+let timeBoxM=document.createElement("span");
+timeBoxM.innerHTML=' ⏰ <b id="m1time" style="color:#ff4081">90</b>';
+levelBoxM.appendChild(timeBoxM);
+
+function levelConfigM(level){
+return {
+pairs:level==1?8:level==2?10:12,
+time:Math.max(35,95-level*5),
+peek:Math.max(500,1750-level*140),
+hide:Math.max(320,820-level*55)
+};
+}
+
+let oldResetM=resetM1;
+resetM1=function(){
+clearInterval(timerM);
+let cfg=levelConfigM(levelM);
+totalPairsM=cfg.pairs;
+timeLeftM=cfg.time;
+
+firstM=null;secondM=null;lockM=true;pairsM=0;movesM=0;
+document.getElementById("m1level").textContent=levelM+" / 10";
+document.getElementById("m1pairs").textContent="0/"+totalPairsM;
+document.getElementById("m1moves").textContent=0;
+document.getElementById("m1best").textContent=bestM;
+document.getElementById("m1time").textContent=timeLeftM;
+
+let chosen=allIconsM.slice(0,totalPairsM);
+let cards=[...chosen,...chosen].sort(()=>Math.random()-.5);
+let grid=document.getElementById("m1grid");
+grid.innerHTML="";
+grid.style.width=totalPairsM>8?"min(94vw,46dvh)":"min(94vw,52dvh)";
+
+cards.forEach(function(icon){
+let card=document.createElement("button");
+card.dataset.icon=icon;
+card.textContent=icon;
+card.style.cssText="aspect-ratio:1;border:2px solid #e040fb;border-radius:16px;background:linear-gradient(145deg,#ffffff,#e1f5fe);font-size:"+(totalPairsM>8?"32px":"40px")+";box-shadow:0 0 14px #d500f9,inset 0 0 18px #ab47bc;transition:transform .25s";
+card.onclick=function(){flipM1(card)};
+grid.appendChild(card);
+});
+
+try{beep(650)}catch(e){}
+
+setTimeout(function(){
+grid.querySelectorAll("button").forEach(function(card){
+if(!card.dataset.done){
+card.textContent="🃏";
+card.style.background="linear-gradient(145deg,#6a1b9a,#311b92)";
+}
+});
+lockM=false;
+try{beep(500)}catch(e){}
+
+timerM=setInterval(function(){
+timeLeftM--;
+document.getElementById("m1time").textContent=timeLeftM;
+if(timeLeftM<=10&&timeLeftM>0){
+try{beep(1000)}catch(e){}
+}
+if(timeLeftM<=0){
+clearInterval(timerM);
+lockM=true;
+try{beep(150);vibrate(300)}catch(e){}
+alert("⏰ TIME UP! Level "+levelM+" failed.\nTry again!");
+resetM1();
+}
+},1000);
+},cfg.peek);
+};
+
+flipM1=function(card){
+if(lockM||card==firstM||card.dataset.done)return;
+
+card.textContent=card.dataset.icon;
+card.style.background="linear-gradient(145deg,#ffffff,#e1f5fe)";
+card.style.transform="scale(1.06)";
+try{beep(700);vibrate(30)}catch(e){}
+
+if(!firstM){
+firstM=card;
+return;
+}
+
+secondM=card;
+movesM++;
+document.getElementById("m1moves").textContent=movesM;
+
+if(firstM.dataset.icon==secondM.dataset.icon){
+firstM.dataset.done=1;
+secondM.dataset.done=1;
+firstM.style.background="linear-gradient(145deg,#69ff2e,#00b300)";
+secondM.style.background="linear-gradient(145deg,#69ff2e,#00b300)";
+firstM.style.boxShadow="0 0 22px #39ff14";
+secondM.style.boxShadow="0 0 22px #39ff14";
+pairsM++;
+document.getElementById("m1pairs").textContent=pairsM+"/"+totalPairsM;
+try{beep(1100);vibrate(90)}catch(e){}
+firstM=null;secondM=null;
+
+if(pairsM==totalPairsM){
+clearInterval(timerM);
+if(bestM=="-"||movesM<bestM){
+bestM=movesM;
+localStorage.setItem("m1best",bestM);
+}
+setTimeout(function(){
+try{beep(1400);vibrate(300)}catch(e){}
+if(levelM>=10){
+alert("🏆👑 MEMORY CHAMPION! 👑🏆\nYou finished all 10 levels!");
+levelM=1;
+}else{
+alert("🏆 LEVEL "+levelM+" COMPLETE! Moves: "+movesM+"\nNext: Level "+(levelM+1)+" / 10");
+levelM++;
+}
+resetM1();
+},450);
+}
+}else{
+lockM=true;
+try{beep(300)}catch(e){}
+setTimeout(function(){
+firstM.textContent="🃏";
+secondM.textContent="🃏";
+firstM.style.background="linear-gradient(145deg,#6a1b9a,#311b92)";
+secondM.style.background="linear-gradient(145deg,#6a1b9a,#311b92)";
+firstM.style.transform="scale(1)";
+secondM.style.transform="scale(1)";
+firstM=null;secondM=null;lockM=false;
+},levelConfigM(levelM).hide);
+}
+};
+
+document.getElementById("m1close").onclick=function(){
+clearInterval(timerM);
+closeM1();
+};
+</script>  
