@@ -3892,3 +3892,192 @@ beep(700);showCardFlip();return;
 playBeforeCardFlip(name);
 };
 </script>
+<style>
+#mineBox4D{position:fixed;inset:0;z-index:9999;display:none;background:radial-gradient(circle at 50% 15%,#315b7d,#0b1d33 65%,#030812)}
+#mineInner4D{position:absolute;inset:0;overflow:auto;padding:92px 12px 18px;box-sizing:border-box}
+#mineBoard4D{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;max-width:520px;margin:14px auto;perspective:800px}
+.mineTile4D{aspect-ratio:1;border:0;border-radius:10px;font-size:clamp(18px,5.5vw,28px);font-weight:900;color:#fff;background:linear-gradient(145deg,#53b7ff,#1769c9 60%,#0d4387);box-shadow:0 6px 0 #082f61,0 10px 16px #0008;transform:translateZ(0);transition:.18s;touch-action:manipulation}
+.mineTile4D:active{transform:translateY(4px);box-shadow:0 2px 0 #082f61}
+.mineTile4D.open{background:linear-gradient(180deg,#f4f8ff,#cfdce9);box-shadow:inset 0 3px 8px #0003;transform:none}
+.mineTile4D.mine{background:radial-gradient(circle,#ffd400,#ff5722 55%,#b71c1c);animation:minePop4D .45s ease}
+.mineTile4D.flagged{background:linear-gradient(145deg,#ffb300,#f57c00);box-shadow:0 6px 0 #8d4b00,0 10px 16px #0008}
+@keyframes minePop4D{0%{transform:scale(.5) rotate(-12deg)}60%{transform:scale(1.25) rotate(8deg)}100%{transform:scale(1)}}
+#mineFlash4D{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle,#fff,#ff9800aa,transparent 72%)}
+@keyframes mineShake4D{0%,100%{transform:translate(0,0)}20%{transform:translate(-8px,4px)}40%{transform:translate(8px,-4px)}60%{transform:translate(-6px,-3px)}80%{transform:translate(6px,3px)}}
+.mineShake4D{animation:mineShake4D .16s linear 7}
+.mineModeBtn{border:3px solid #fff;border-radius:999px;padding:12px 20px;margin:4px;font-size:18px;font-weight:900;background:#26324a;color:#fff}
+.mineModeBtn.selected{background:#ff9800;color:#231400}
+</style>
+<div id="mineBox4D"><div id="mineInner4D"></div></div>
+<script>
+let mineCells=[],mineStarted=false,mineOver=false,mineFlagMode=false;
+let mineFlags=0,mineOpened=0,mineStartTime=0,mineTimerInt=null;
+const MINE_SIZE=9,MINE_COUNT=10;
+function mineNeighbors(i){
+let x=i%MINE_SIZE,y=Math.floor(i/MINE_SIZE),out=[];
+for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+let nx=x+dx,ny=y+dy;
+if(nx>=0&&nx<MINE_SIZE&&ny>=0&&ny<MINE_SIZE&&!(dx==0&&dy==0))
+out.push(ny*MINE_SIZE+nx);
+}
+return out;
+}
+function showMinesweeper(){
+document.getElementById("mineBox4D").style.display="block";
+mineCells=Array.from({length:81},()=>({mine:false,open:false,flag:false,num:0}));
+mineStarted=false;mineOver=false;mineFlagMode=false;
+mineFlags=0;mineOpened=0;mineStartTime=0;
+clearInterval(mineTimerInt);
+mineInner4D.innerHTML=`
+<div id="mineFlash4D"></div>
+<button class="flappyBack" onclick="closeMinesweeper()">← Games</button>
+<div class="flappyCoins">🪙 <span id="mineCoinHud">${coins}</span></div>
+<div class="spaceHud"><div class="spaceScore">💣 MINESWEEPER 4D</div>
+<div style="font-size:20px;font-weight:900;text-shadow:2px 2px #000">
+💣 <span id="mineLeftHud">10</span> &nbsp; ⏱ <span id="mineTimeHud">0</span>s
+</div></div>
+<div style="text-align:center">
+<button class="mineModeBtn selected" id="mineDigBtn" onclick="setMineMode(false)">⛏ Dig</button>
+<button class="mineModeBtn" id="mineFlagBtn" onclick="setMineMode(true)">🚩 Flag</button>
+</div>
+<div id="mineBoard4D">
+${mineCells.map((c,i)=>`<button class="mineTile4D" id="mineTile${i}"
+onclick="tapMineTile(${i})"></button>`).join("")}
+</div>
+<div id="mineMsg" style="text-align:center;color:#fff;font-size:19px;font-weight:900;text-shadow:2px 2px #000">
+Tap a tile. First tap is safe!
+</div>
+<div style="text-align:center;color:#cfe3ff;font-size:12px;margin-top:7px">
+Built by Daniel Atta Kesse
+</div>`;
+if(navigator.vibrate)navigator.vibrate([50,40,50]);
+beep(700);
+}
+function closeMinesweeper(){
+clearInterval(mineTimerInt);
+document.getElementById("mineBox4D").style.display="none";
+}
+function setMineMode(flag){
+mineFlagMode=flag;
+mineDigBtn.classList.toggle("selected",!flag);
+mineFlagBtn.classList.toggle("selected",flag);
+beep(flag?850:620);
+if(navigator.vibrate)navigator.vibrate(40);
+}
+function plantMines4D(safe){
+let banned=new Set([safe,...mineNeighbors(safe)]);
+let spots=mineCells.map((c,i)=>i).filter(i=>!banned.has(i));
+spots.sort(()=>Math.random()-.5);
+spots.slice(0,MINE_COUNT).forEach(i=>mineCells[i].mine=true);
+mineCells.forEach((c,i)=>{
+c.num=mineNeighbors(i).filter(n=>mineCells[n].mine).length;
+});
+mineStarted=true;mineStartTime=Date.now();
+mineTimerInt=setInterval(()=>{
+mineTimeHud.textContent=Math.floor((Date.now()-mineStartTime)/1000);
+},500);
+}
+function tapMineTile(i){
+if(mineOver)return;
+let cell=mineCells[i],tile=document.getElementById("mineTile"+i);
+if(mineFlagMode){
+if(cell.open)return;
+cell.flag=!cell.flag;
+mineFlags+=cell.flag?1:-1;
+tile.textContent=cell.flag?"🚩":"";
+tile.classList.toggle("flagged",cell.flag);
+mineLeftHud.textContent=MINE_COUNT-mineFlags;
+beep(cell.flag?900:550);
+if(navigator.vibrate)navigator.vibrate(55);
+return;
+}
+if(cell.flag||cell.open)return;
+if(!mineStarted)plantMines4D(i);
+if(cell.mine){explodeMine4D(i);return}
+openMineTile4D(i);
+beep(600+Math.random()*250);
+if(navigator.vibrate)navigator.vibrate(35);
+if(mineOpened==81-MINE_COUNT)winMinesweeper4D();
+}
+function openMineTile4D(i){
+let cell=mineCells[i];
+if(cell.open||cell.flag||cell.mine)return;
+cell.open=true;mineOpened++;
+let tile=document.getElementById("mineTile"+i);
+tile.classList.add("open");
+let colors=["","#1565ff","#18a84b","#ff3355","#6a35ff","#ff9800","#00a6a6","#26324a","#777"];
+tile.style.color=colors[cell.num];
+tile.textContent=cell.num||"";
+if(cell.num==0)mineNeighbors(i).forEach(openMineTile4D);
+}
+function explodeMine4D(hit){
+mineOver=true;clearInterval(mineTimerInt);
+mineCells.forEach((c,i)=>{
+let tile=document.getElementById("mineTile"+i);
+if(c.mine){
+tile.classList.add("mine");tile.textContent="💣";
+}else if(c.flag){
+tile.textContent="❌";
+}
+});
+document.getElementById("mineTile"+hit).textContent="💥";
+let inner=document.getElementById("mineInner4D");
+inner.classList.remove("mineShake4D");void inner.offsetWidth;
+inner.classList.add("mineShake4D");
+let flash=document.getElementById("mineFlash4D");
+flash.style.opacity="1";setTimeout(()=>flash.style.opacity="0",350);
+if(navigator.vibrate)navigator.vibrate([250,80,250,80,400]);
+beep(130);setTimeout(()=>beep(90),180);
+mineMsg.innerHTML="💥 BOOM! You hit a mine!";
+setTimeout(()=>{
+alert("💥 BOOM!\nSafe tiles opened: "+mineOpened+"/71\nTry again!");
+showMinesweeper();
+},1300);
+}
+function winMinesweeper4D(){
+mineOver=true;clearInterval(mineTimerInt);
+let seconds=Math.floor((Date.now()-mineStartTime)/1000);
+let prize=Math.max(100,600-seconds*5);
+coins+=prize;saveCars();mineCoinHud.textContent=coins;
+mineCells.forEach((c,i)=>{
+if(c.mine){
+let tile=document.getElementById("mineTile"+i);
+tile.classList.add("flagged");tile.textContent="🚩";
+}
+});
+let flash=document.getElementById("mineFlash4D");
+flash.style.opacity="1";setTimeout(()=>flash.style.opacity="0",400);
+if(navigator.vibrate)navigator.vibrate([160,70,160,70,320]);
+beep(1050);setTimeout(()=>beep(1300),180);setTimeout(()=>beep(1550),360);
+mineMsg.innerHTML="🏆 YOU WIN! Prize 🪙 "+prize;
+setTimeout(()=>{
+alert("🏆 MINESWEEPER CHAMPION!\nTime: "+seconds+" seconds\nPrize: 🪙 "+prize+"\nCoins: "+coins);
+showMinesweeper();
+},1200);
+}
+let playBeforeMinesweeper=playGame;
+playGame=function(name){
+if(String(name).toLowerCase().includes("minesweeper")){
+beep(700);showMinesweeper();return;
+}
+playBeforeMinesweeper(name);
+};
+</script>
+<script>
+["mineInner4D","mineCoinHud","mineLeftHud","mineTimeHud",
+"mineDigBtn","mineFlagBtn","mineMsg"].forEach(id=>{
+Object.defineProperty(window,id,{
+configurable:true,
+get:function(){return document.getElementById(id)}
+});
+});
+let showMinesweeperSafe=showMinesweeper;
+showMinesweeper=function(){
+try{
+showMinesweeperSafe();
+}catch(err){
+document.getElementById("mineBox4D").style.display="none";
+alert("Minesweeper could not open, but your other games are safe.");
+}
+};
+</script>
