@@ -1710,3 +1710,190 @@ try{beep(250);vibrate(40)}catch(e){}
 }
 }
 </script>
+<script>
+document.querySelectorAll("#grid .card").forEach(function(card){
+if(card.textContent.toLowerCase().includes("balloon")){
+let clean=card.cloneNode(true);
+card.replaceWith(clean);
+clean.onclick=openBal1;
+}
+});
+
+let bal1=document.createElement("div");
+bal1.innerHTML=`
+<div id="bal1box" style="display:none;position:fixed;inset:0;width:100vw;height:100dvh;background:radial-gradient(circle at 50% 8%,#880e4f,#01040f 68%);z-index:999999;text-align:center;color:white;overflow:hidden;padding:12px;box-sizing:border-box;font-family:Arial">
+<div style="font-size:40px;font-weight:900;font-style:italic;line-height:.95">
+<span style="color:#ff4081;text-shadow:0 3px 0 #c2185b,0 0 12px #ff4081,0 0 34px #ff1744">🎈 DAN BALLOONS</span><br>
+<span style="color:#35e0ff;text-shadow:0 3px 0 #0066ff,0 0 12px #00cfff,0 0 34px #008cff">4D ✨</span>
+</div>
+<div style="display:flex;justify-content:space-around;width:92%;margin:13px auto 11px;padding:10px 4px;border:2px solid #ff4081;border-radius:18px;background:#2b0620;font-size:18px;font-weight:bold;box-shadow:0 0 18px #ff1744,inset 0 0 16px #880e4f">
+<span>Score: <b id="bal1score" style="color:#ffd600">0</b></span>
+<span>⏰ <b id="bal1time" style="color:#35e0ff">30</b></span>
+<span>🏆 Best: <b id="bal1best" style="color:#ffd600">0</b></span>
+</div>
+<canvas id="bal1canvas" width="360" height="440" style="border:3px solid #ff80ab;border-radius:20px;box-shadow:0 0 12px #ff4081,0 0 34px #ff1744,0 0 62px #c2185b;width:min(94vw,47dvh);height:min(57dvh,115vw)"></canvas>
+<button id="bal1start" style="display:block;width:72%;margin:12px auto 9px;background:linear-gradient(#69ff2e,#00b300);color:white;border:2px solid #8dff57;padding:12px;border-radius:18px;font-size:27px;font-weight:900;font-style:italic;box-shadow:0 0 14px #39ff14,0 0 36px #00c853">▶ START</button>
+<button id="bal1close" style="display:block;width:72%;margin:0 auto 8px;background:linear-gradient(#ff3355,#c40000);color:white;border:2px solid #ff7a90;padding:12px;border-radius:18px;font-size:27px;font-weight:900;font-style:italic;box-shadow:0 0 14px #ff1744,0 0 36px #d50000">⊗ CLOSE</button>
+<div style="font-size:20px;font-weight:bold;font-style:italic;color:#ff80ab;text-shadow:0 0 14px #ff4081">👆 Tap balloons to pop them!</div>
+</div>`;
+document.body.appendChild(bal1);
+
+let cBal=document.getElementById("bal1canvas"),gBal=cBal.getContext("2d");
+let balloons=[],scoreBal=0,timeBal=30,bestBal=localStorage.getItem("bal1best")||0;
+let timerBal=null,countBal=null,playingBal=false,frameBal=0;
+let colorsBal=["#ff1744","#ff9100","#ffd600","#39ff14","#00cfff","#d500f9","#ff4081"];
+
+function openBal1(){
+let box=document.getElementById("bal1box");
+box.style.display="block";
+document.body.style.overflow="hidden";
+if(box.requestFullscreen)box.requestFullscreen().catch(function(){});
+resetBal1();
+try{beep(800);vibrate(50)}catch(e){}
+}
+function closeBal1(){
+stopBal1();
+document.getElementById("bal1box").style.display="none";
+document.body.style.overflow="auto";
+if(document.fullscreenElement)document.exitFullscreen();
+}
+document.getElementById("bal1close").onclick=closeBal1;
+document.getElementById("bal1start").onclick=startBal1;
+
+function resetBal1(){
+stopBal1();
+balloons=[];scoreBal=0;timeBal=30;frameBal=0;
+document.getElementById("bal1score").textContent=0;
+document.getElementById("bal1time").textContent=30;
+document.getElementById("bal1best").textContent=bestBal;
+drawBal1();
+}
+function stopBal1(){
+playingBal=false;
+clearInterval(timerBal);
+clearInterval(countBal);
+}
+function startBal1(){
+if(playingBal)return;
+resetBal1();
+playingBal=true;
+timerBal=setInterval(moveBal1,20);
+countBal=setInterval(function(){
+timeBal--;
+document.getElementById("bal1time").textContent=timeBal;
+if(timeBal<=5&&timeBal>0){
+try{beep(1000)}catch(e){}
+}
+if(timeBal<=0){
+stopBal1();
+if(scoreBal>bestBal){
+bestBal=scoreBal;
+localStorage.setItem("bal1best",bestBal);
+document.getElementById("bal1best").textContent=bestBal;
+}
+try{beep(1400);vibrate(300)}catch(e){}
+alert("⏰ TIME UP! Score: "+scoreBal);
+resetBal1();
+}
+},1000);
+try{beep(700)}catch(e){}
+}
+
+cBal.addEventListener("touchstart",function(e){
+e.preventDefault();
+popBal1(e.touches[0].clientX,e.touches[0].clientY);
+},{passive:false});
+cBal.onclick=function(e){
+popBal1(e.clientX,e.clientY);
+};
+
+function popBal1(clientX,clientY){
+if(!playingBal)return;
+let rect=cBal.getBoundingClientRect();
+let x=(clientX-rect.left)*(360/rect.width);
+let y=(clientY-rect.top)*(440/rect.height);
+
+for(let i=balloons.length-1;i>=0;i--){
+let b=balloons[i];
+let dx=x-b.x,dy=y-b.y;
+if((dx*dx)/(b.r*b.r)+(dy*dy)/((b.r*1.2)*(b.r*1.2))<=1){
+scoreBal+=b.golden?50:10;
+document.getElementById("bal1score").textContent=scoreBal;
+balloons.splice(i,1);
+try{beep(b.golden?1400:1000);vibrate(60)}catch(e){}
+drawBal1();
+return;
+}
+}
+}
+
+function drawBal1(){
+let sky=gBal.createLinearGradient(0,0,0,440);
+sky.addColorStop(0,"#4fc3f7");
+sky.addColorStop(.6,"#81d4fa");
+sky.addColorStop(1,"#fce4ec");
+gBal.fillStyle=sky;gBal.fillRect(0,0,360,440);
+
+gBal.font="36px Arial";
+gBal.fillText("☀️",305,48);
+gBal.fillText("☁️",25,65);
+gBal.fillText("☁️",210,105);
+
+balloons.forEach(function(b){
+gBal.strokeStyle="rgba(60,60,60,.7)";
+gBal.lineWidth=2;
+gBal.beginPath();
+gBal.moveTo(b.x,b.y+b.r*1.25);
+gBal.quadraticCurveTo(b.x+10,b.y+b.r*1.7,b.x,b.y+b.r*2.1);
+gBal.stroke();
+
+let grad=gBal.createRadialGradient(b.x-b.r*.35,b.y-b.r*.4,4,b.x,b.y,b.r*1.25);
+grad.addColorStop(0,"white");
+grad.addColorStop(.3,b.color);
+grad.addColorStop(1,b.color);
+gBal.fillStyle=grad;
+gBal.shadowColor=b.color;gBal.shadowBlur=22;
+gBal.beginPath();
+gBal.ellipse(b.x,b.y,b.r,b.r*1.2,0,0,7);
+gBal.fill();
+gBal.shadowBlur=0;
+
+gBal.fillStyle=b.color;
+gBal.beginPath();
+gBal.moveTo(b.x-6,b.y+b.r*1.18);
+gBal.lineTo(b.x+6,b.y+b.r*1.18);
+gBal.lineTo(b.x,b.y+b.r*1.34);
+gBal.closePath();gBal.fill();
+
+if(b.golden){
+gBal.font="24px Arial";
+gBal.textAlign="center";
+gBal.fillText("⭐",b.x,b.y+8);
+gBal.textAlign="left";
+}
+});
+}
+
+function moveBal1(){
+frameBal++;
+if(frameBal%38==0){
+let golden=Math.random()<.12;
+balloons.push({
+x:38+Math.random()*284,
+y:475,
+r:golden?27:30+Math.random()*8,
+speed:1.7+Math.random()*1.5,
+color:golden?"#ffd600":colorsBal[Math.floor(Math.random()*colorsBal.length)],
+golden:golden,
+wobble:Math.random()*6
+});
+}
+balloons.forEach(function(b){
+b.y-=b.speed;
+b.x+=Math.sin((frameBal+b.wobble*20)/18)*.7;
+});
+balloons=balloons.filter(b=>b.y>-70);
+drawBal1();
+}
+  </script>
+  
