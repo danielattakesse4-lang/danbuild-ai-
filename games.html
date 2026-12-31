@@ -1041,4 +1041,53 @@ let box=document.getElementById("f3box");
 if(box&&box.style.display=="block"&&!playing3)drawF3();
 },50);
   </script>
-  
+ <script>
+let stars3=[];
+let starFrame3=0;
+
+let oldDrawF3=drawF3;
+drawF3=function(){
+oldDrawF3();
+stars3.forEach(function(s){
+g3.save();
+g3.translate(s.x,s.y);
+g3.rotate(Date.now()/300);
+g3.shadowColor="#ffd600";
+g3.shadowBlur=26;
+g3.font="34px Arial";
+g3.textAlign="center";
+g3.fillText("⭐",0,12);
+g3.restore();
+});
+g3.textAlign="left";
+};
+
+let oldMoveF3=moveF3;
+moveF3=function(){
+starFrame3++;
+
+if(starFrame3%140==0){
+stars3.push({
+x:380,
+y:70+Math.random()*260
+});
+}
+
+stars3.forEach(function(s){
+s.x-=3;
+});
+
+stars3=stars3.filter(function(s){
+let caught=Math.abs(s.x-112)<38&&Math.abs(s.y-bird3)<38;
+if(caught){
+score3+=5;
+document.getElementById("f3score").textContent=score3;
+try{beep(1300);vibrate(80)}catch(e){}
+}
+return !caught&&s.x>-40;
+});
+
+oldMoveF3();
+drawF3();
+};
+ </script> 
