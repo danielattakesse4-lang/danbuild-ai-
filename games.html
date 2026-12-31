@@ -249,3 +249,140 @@ document.querySelector("#grid").scrollIntoView({behavior:"smooth"});
   </script>
 </body>
 </html>
+<script>
+document.querySelectorAll("#grid .card").forEach(function(card){
+if(card.textContent.toLowerCase().includes("snake")){
+let clean=card.cloneNode(true);
+card.replaceWith(clean);
+clean.onclick=openS6;
+}
+});
+
+let s6=document.createElement("div");
+s6.innerHTML=`
+<div id="s6box" style="display:none;position:fixed;inset:0;width:100vw;height:100dvh;background:radial-gradient(circle at 50% 15%,#07306e,#01040f 68%);z-index:999999;text-align:center;color:white;overflow:hidden;padding:12px 8px;box-sizing:border-box;font-family:Arial">
+<div style="font-size:40px;font-weight:900;font-style:italic">
+<span style="color:#39ff14;text-shadow:0 0 8px #39ff14,0 0 22px #39ff14,0 0 45px #00ff00">🐍 DAN SNAKE</span>
+<span style="color:#00cfff;text-shadow:0 0 8px #00cfff,0 0 22px #00cfff,0 0 45px #008cff">4D</span>
+</div>
+<div style="height:3px;width:78%;margin:4px auto;background:linear-gradient(90deg,transparent,#39ff14,#00cfff,transparent);box-shadow:0 0 18px #00ffcc"></div>
+<div style="display:inline-block;margin:10px;padding:9px 24px;border:1px solid #1687ff;border-radius:12px;background:#061a3d;font-size:19px;box-shadow:0 0 18px #0066ff,inset 0 0 14px #003cff">
+Score: <b id="s6score" style="color:#39ff14;text-shadow:0 0 12px #39ff14">0</b> &nbsp;|&nbsp; 🏆 Best: <b id="s6best" style="color:#00e5ff;text-shadow:0 0 12px #00e5ff">0</b>
+</div>
+<br>
+<canvas id="s6canvas" width="360" height="360" style="border:3px solid #00e5ff;border-radius:18px;box-shadow:0 0 12px #00e5ff,0 0 32px #008cff,0 0 60px #004cff;width:min(96vw,56dvh);height:min(96vw,56dvh)"></canvas>
+<div style="display:flex;justify-content:center;gap:14px;margin:13px 4px">
+<button id="s6start" style="flex:1;max-width:200px;background:linear-gradient(#69ff2e,#00b300);color:white;border:2px solid #8dff57;padding:15px;border-radius:14px;font-size:23px;font-weight:900;box-shadow:0 0 14px #39ff14,0 0 34px #00c853;text-shadow:0 2px 4px #005500">▶ START</button>
+<button id="s6close" style="flex:1;max-width:200px;background:linear-gradient(#ff3355,#c40000);color:white;border:2px solid #ff7a90;padding:15px;border-radius:14px;font-size:23px;font-weight:900;box-shadow:0 0 14px #ff1744,0 0 34px #d50000;text-shadow:0 2px 4px #550000">✖ CLOSE</button>
+</div>
+<div style="display:grid;grid-template-columns:78px 78px 78px;justify-content:center;gap:7px">
+<div></div><button class="s6btn" data-x="0" data-y="-1">⌃</button><div></div>
+<button class="s6btn" data-x="-1" data-y="0">‹</button>
+<div style="height:66px;border:2px solid #123d7a;border-radius:16px;background:#04122e;font-size:36px;line-height:66px;text-shadow:0 0 16px #39ff14">🐍</div>
+<button class="s6btn" data-x="1" data-y="0">›</button>
+<div></div><button class="s6btn" data-x="0" data-y="1">⌄</button><div></div>
+</div>
+</div>`;
+document.body.appendChild(s6);
+
+document.querySelectorAll(".s6btn").forEach(function(b){
+b.style.cssText="height:66px;border:2px solid #1687ff;border-radius:16px;background:linear-gradient(#0a2a63,#04122e);color:#dff6ff;font-size:44px;font-weight:900;box-shadow:0 0 12px #008cff,0 0 28px #004cff,inset 0 0 16px #0066ff;text-shadow:0 0 14px #00cfff";
+b.onclick=function(){setS6(+b.dataset.x,+b.dataset.y)};
+});
+
+let c6=document.getElementById("s6canvas"),g6=c6.getContext("2d");
+let snake6,food6,dx6,dy6,score6,best6=localStorage.getItem("s6best")||0,timer6,speed6,playing6=false;
+
+function openS6(){
+let box=document.getElementById("s6box");
+box.style.display="block";
+document.body.style.overflow="hidden";
+if(box.requestFullscreen)box.requestFullscreen().catch(function(){});
+resetS6();
+try{beep(800);vibrate(50)}catch(e){}
+}
+function closeS6(){
+playing6=false;clearInterval(timer6);
+document.getElementById("s6box").style.display="none";
+document.body.style.overflow="auto";
+if(document.fullscreenElement)document.exitFullscreen();
+}
+document.getElementById("s6close").onclick=closeS6;
+document.getElementById("s6start").onclick=function(){
+if(playing6)return;
+playing6=true;
+try{beep(700)}catch(e){}
+timer6=setInterval(moveS6,speed6);
+};
+
+function resetS6(){
+snake6=[
+{x:8,y:6},{x:7,y:6},{x:6,y:5},{x:5,y:4},{x:4,y:4},
+{x:3,y:5},{x:3,y:6},{x:4,y:7},{x:5,y:8},{x:5,y:9},
+{x:4,y:10},{x:3,y:10},{x:2,y:11},{x:1,y:11},{x:0,y:10}
+];
+dx6=1;dy6=0;score6=0;speed6=200;playing6=false;
+food6={x:11,y:8};
+document.getElementById("s6score").textContent=0;
+document.getElementById("s6best").textContent=best6;
+drawS6();
+}
+function drawS6(){
+for(let y=0;y<15;y++)for(let x=0;x<15;x++){
+g6.fillStyle=(x+y)%2?"#06173d":"#0a2560";
+g6.fillRect(x*24,y*24,24,24);
+}
+let glow=g6.createRadialGradient(food6.x*24+12,food6.y*24+12,2,food6.x*24+12,food6.y*24+12,34);
+glow.addColorStop(0,"rgba(255,0,60,.85)");
+glow.addColorStop(1,"rgba(255,0,60,0)");
+g6.fillStyle=glow;
+g6.fillRect(food6.x*24-24,food6.y*24-24,72,72);
+g6.font="27px Arial";
+g6.shadowColor="red";g6.shadowBlur=24;
+g6.fillText("🍎",food6.x*24-2,food6.y*24+22);
+g6.shadowBlur=0;
+
+snake6.forEach(function(s,i){
+let grad=g6.createLinearGradient(s.x*24,s.y*24,s.x*24+24,s.y*24+24);
+grad.addColorStop(0,"#ccff90");
+grad.addColorStop(.45,"#39ff14");
+grad.addColorStop(1,"#00b300");
+g6.fillStyle=grad;
+g6.shadowColor="#39ff14";g6.shadowBlur=24;
+g6.beginPath();g6.roundRect(s.x*24+2,s.y*24+2,20,20,7);g6.fill();
+g6.shadowBlur=0;
+if(i==0){
+g6.fillStyle="white";
+g6.beginPath();g6.arc(s.x*24+16,s.y*24+8,3.5,0,7);g6.fill();
+g6.beginPath();g6.arc(s.x*24+16,s.y*24+17,3.5,0,7);g6.fill();
+g6.fillStyle="black";
+g6.beginPath();g6.arc(s.x*24+17,s.y*24+8,1.7,0,7);g6.fill();
+g6.beginPath();g6.arc(s.x*24+17,s.y*24+17,1.7,0,7);g6.fill();
+}
+});
+}
+function moveS6(){
+let head={x:snake6[0].x+dx6,y:snake6[0].y+dy6};
+if(head.x<0||head.y<0||head.x>=15||head.y>=15||snake6.some(s=>s.x==head.x&&s.y==head.y)){
+playing6=false;clearInterval(timer6);
+try{beep(150);vibrate(300)}catch(e){}
+alert("Game Over! Score: "+score6);resetS6();return;
+}
+snake6.unshift(head);
+if(head.x==food6.x&&head.y==food6.y){
+score6+=10;
+try{beep(900);vibrate(60)}catch(e){}
+if(score6>best6){best6=score6;localStorage.setItem("s6best",best6)}
+document.getElementById("s6score").textContent=score6;
+document.getElementById("s6best").textContent=best6;
+food6={x:Math.floor(Math.random()*15),y:Math.floor(Math.random()*15)};
+if(speed6>90){speed6-=6;clearInterval(timer6);timer6=setInterval(moveS6,speed6)}
+}else snake6.pop();
+drawS6();
+}
+function setS6(a,b){
+if(dx6==-a&&dy6==-b)return;
+dx6=a;dy6=b;
+}
+  </script>
+  
