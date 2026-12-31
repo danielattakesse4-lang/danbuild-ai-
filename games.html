@@ -1262,4 +1262,41 @@ ballB={x:paddleB+43,y:382,dx:3,dy:-4};
 drawB1();
 }
   </script>
-  
+  <script>
+// Smooth animation engine
+let rafB=null,lastTimeB=0;
+
+startB1=function(){
+if(playingB)return;
+playingB=true;
+lastTimeB=performance.now();
+cancelAnimationFrame(rafB);
+rafB=requestAnimationFrame(loopB1);
+try{beep(700)}catch(e){}
+};
+
+function loopB1(now){
+if(!playingB)return;
+let dt=Math.min(32,now-lastTimeB);
+lastTimeB=now;
+
+// Move in small smooth steps
+let steps=dt/16.7;
+let saveDx=ballB.dx,saveDy=ballB.dy;
+ballB.dx=saveDx*steps;
+ballB.dy=saveDy*steps;
+moveB1();
+ballB.dx=saveDx;
+ballB.dy=saveDy;
+
+if(playingB)rafB=requestAnimationFrame(loopB1);
+}
+
+// Lighter glow = no lag, still beautiful
+let oldDrawB1=drawB1;
+drawB1=function(){
+gb.shadowBlur=0;
+oldDrawB1();
+gb.shadowBlur=0;
+};
+  </script>
