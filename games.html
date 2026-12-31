@@ -1896,4 +1896,256 @@ balloons=balloons.filter(b=>b.y>-70);
 drawBal1();
 }
   </script>
-  
+  <script>
+let boxD=document.getElementById("d1box");
+boxD.style.background="radial-gradient(circle at 50% 0%,#123b1e,#01040f 62%)";
+boxD.children[0].innerHTML='<span style="font-size:52px;color:#69ff2e;text-shadow:0 3px 0 #00b300,0 0 14px #39ff14,0 0 38px #00c853">DAN<br>DINO RUN</span><br><span style="font-size:48px;color:#ffb300;text-shadow:0 3px 0 #e65100,0 0 14px #ff9100,0 0 38px #ff6d00">4D ✨</span>';
+boxD.children[1].style.cssText="display:flex;justify-content:space-around;width:88%;margin:10px auto;padding:9px 4px;border:2px solid #69ff2e;border-radius:20px;background:#04150a;font-size:21px;font-weight:900;font-style:italic;box-shadow:0 0 18px #39ff14,inset 0 0 16px #1b5e20";
+
+cD.width=520;cD.height=340;
+cD.style.width="min(96vw,62dvh)";
+cD.style.height="min(40dvh,63vw)";
+cD.style.border="4px solid #69ff2e";
+cD.style.boxShadow="0 0 14px #39ff14,0 0 42px #00c853,0 0 72px #1b5e20";
+document.getElementById("d1jump").style.cssText="display:block;width:76%;margin:13px auto 10px;background:linear-gradient(#8dff57,#00b300);color:white;border:3px solid #b9ff8a;padding:13px;border-radius:24px;font-size:34px;font-weight:900;font-style:italic;box-shadow:0 0 16px #39ff14,0 0 42px #00c853";
+document.getElementById("d1close").style.cssText="display:block;width:76%;margin:0 auto 9px;background:linear-gradient(#ff3355,#c40000);color:white;border:3px solid #ff7a90;padding:13px;border-radius:24px;font-size:34px;font-weight:900;font-style:italic;box-shadow:0 0 16px #ff1744,0 0 42px #d50000";
+
+function mesaD(x,y,w,h,color){
+gD.fillStyle=color;
+gD.beginPath();
+gD.moveTo(x,y);gD.lineTo(x+w*.18,y-h);gD.lineTo(x+w*.34,y-h);
+gD.lineTo(x+w*.42,y-h*.72);gD.lineTo(x+w*.62,y-h*.72);
+gD.lineTo(x+w*.72,y-h);gD.lineTo(x+w*.88,y-h);gD.lineTo(x+w,y);
+gD.closePath();gD.fill();
+gD.fillStyle="rgba(255,255,255,.18)";
+gD.fillRect(x+w*.2,y-h,w*.1,h);
+}
+function cloudD(x,y,s){
+gD.fillStyle="white";
+gD.shadowColor="rgba(0,0,0,.18)";gD.shadowBlur=8;
+gD.beginPath();
+gD.ellipse(x,y,34*s,17*s,0,0,7);
+gD.ellipse(x-24*s,y+5*s,24*s,13*s,0,0,7);
+gD.ellipse(x+25*s,y+5*s,26*s,14*s,0,0,7);
+gD.fill();gD.shadowBlur=0;
+}
+function cactusD(x,ground,size){
+let h=size,w=size*.34;
+gD.fillStyle="#1faa2e";
+gD.strokeStyle="#0b6e1c";gD.lineWidth=3;
+gD.shadowColor="#39ff14";gD.shadowBlur=12;
+gD.beginPath();
+gD.roundRect(x-w/2,ground-h,w,h,w/2);
+gD.roundRect(x-w*1.25,ground-h*.68,w*.55,h*.38,w*.27);
+gD.roundRect(x+w*.72,ground-h*.8,w*.55,h*.45,w*.27);
+gD.fill();gD.stroke();gD.shadowBlur=0;
+gD.strokeStyle="rgba(255,255,255,.55)";gD.lineWidth=2;
+gD.beginPath();
+gD.moveTo(x-w*.18,ground-h+8);gD.lineTo(x-w*.18,ground-8);
+gD.moveTo(x+w*.18,ground-h+8);gD.lineTo(x+w*.18,ground-8);
+gD.stroke();
+}
+function dinoDrawD(x,y,run){
+let leg=run?Math.sin(frameD*.55)*9:0;
+gD.save();gD.translate(x,y);
+gD.shadowColor="rgba(0,0,0,.35)";gD.shadowBlur=10;gD.shadowOffsetY=5;
+
+// tail
+gD.fillStyle="#35c51f";
+gD.beginPath();
+gD.moveTo(-28,-48);
+gD.quadraticCurveTo(-78,-42,-88,-18);
+gD.quadraticCurveTo(-58,-22,-30,-24);
+gD.closePath();gD.fill();
+
+// back leg
+gD.fillStyle="#249b16";
+gD.beginPath();
+gD.ellipse(-16+leg,-12,15,22,.35,0,7);gD.fill();
+gD.fillRect(-28+leg,-4,28,9);
+
+// body
+let body=gD.createRadialGradient(-8,-70,8,0,-45,62);
+body.addColorStop(0,"#9dff57");body.addColorStop(.55,"#43d61f");body.addColorStop(1,"#15930f");
+gD.fillStyle=body;
+gD.beginPath();gD.ellipse(0,-46,39,43,-.18,0,7);gD.fill();
+
+// belly
+gD.fillStyle="#fff3a6";
+gD.beginPath();gD.ellipse(15,-38,20,31,-.15,0,7);gD.fill();
+
+// front leg
+gD.fillStyle="#35c51f";
+gD.beginPath();
+gD.ellipse(17-leg,-13,15,23,-.3,0,7);gD.fill();
+gD.fillRect(8-leg,-4,30,9);
+gD.fillStyle="white";
+[-2,7,16].forEach(function(dx){
+gD.beginPath();gD.moveTo(34-leg+dx-16,5);gD.lineTo(40-leg+dx-16,5);gD.lineTo(37-leg+dx-16,-2);gD.fill();
+});
+
+// arm
+gD.strokeStyle="#249b16";gD.lineWidth=11;gD.lineCap="round";
+gD.beginPath();gD.moveTo(27,-55);gD.quadraticCurveTo(45,-48,48,-36);gD.stroke();
+
+// head
+let head=gD.createRadialGradient(42,-105,8,58,-88,52);
+head.addColorStop(0,"#b6ff70");head.addColorStop(.55,"#4dde24");head.addColorStop(1,"#18a010");
+gD.fillStyle=head;
+gD.beginPath();gD.ellipse(55,-91,43,35,-.08,0,7);gD.fill();
+gD.beginPath();gD.ellipse(82,-78,31,22,0,0,7);gD.fill();
+
+// spots
+gD.fillStyle="rgba(11,110,28,.45)";
+[[28,-112,6],[12,-98,5],[-8,-78,6],[-22,-58,5]].forEach(function(s){
+gD.beginPath();gD.arc(s[0],s[1],s[2],0,7);gD.fill();
+});
+
+// mouth and teeth
+gD.fillStyle="#7b1113";
+gD.beginPath();
+gD.moveTo(58,-72);
+gD.quadraticCurveTo(88,-66,108,-76);
+gD.quadraticCurveTo(96,-52,70,-56);
+gD.quadraticCurveTo(56,-60,58,-72);
+gD.fill();
+gD.fillStyle="white";
+for(let i=0;i<5;i++){
+let tx=66+i*9;
+gD.beginPath();gD.moveTo(tx,-69);gD.lineTo(tx+7,-69);gD.lineTo(tx+3,-60);gD.fill();
+}
+gD.fillStyle="#ff6b81";
+gD.beginPath();gD.ellipse(82,-59,15,6,0,0,7);gD.fill();
+
+// nostril and eye
+gD.fillStyle="#0b6e1c";
+gD.beginPath();gD.arc(99,-88,3,0,7);gD.fill();
+gD.fillStyle="white";
+gD.beginPath();gD.ellipse(55,-102,14,16,0,0,7);gD.fill();
+gD.fillStyle="#111";
+gD.beginPath();gD.arc(59,-101,8,0,7);gD.fill();
+gD.fillStyle="white";
+gD.beginPath();gD.arc(62,-105,3,0,7);gD.fill();
+
+gD.restore();
+}
+
+resetD1=function(){
+stopD1();
+dinoY=272;velD=0;scoreD=0;frameD=0;speedD=6;
+cactus=[];
+cloudsD=[{x:150,y:58},{x:330,y:92},{x:455,y:48}];
+document.getElementById("d1score").textContent=0;
+document.getElementById("d1best").textContent=bestD;
+drawD1();
+};
+jumpD1=function(){
+if(!playingD){
+playingD=true;
+timerD=setInterval(moveD1,20);
+try{beep(700)}catch(e){}
+}
+if(dinoY>=272){
+velD=-15;
+try{beep(950);vibrate(40)}catch(e){}
+}
+};
+document.getElementById("d1jump").onclick=jumpD1;
+cD.onclick=jumpD1;
+
+drawD1=function(){
+let sky=gD.createLinearGradient(0,0,0,340);
+sky.addColorStop(0,"#079cff");sky.addColorStop(.62,"#63d4ff");sky.addColorStop(1,"#dff7ff");
+gD.fillStyle=sky;gD.fillRect(0,0,520,340);
+
+// sun
+gD.fillStyle="#fff176";gD.shadowColor="#ffd600";gD.shadowBlur=38;
+gD.beginPath();gD.arc(72,58,30,0,7);gD.fill();gD.shadowBlur=0;
+
+cloudsD.forEach(function(c){cloudD(c.x,c.y,.9)});
+
+// birds
+gD.strokeStyle="#37474f";gD.lineWidth=3;gD.lineCap="round";
+[[285,82],[335,62]].forEach(function(b){
+let flap=Math.sin(frameD*.25)*4;
+gD.beginPath();
+gD.moveTo(b[0]-13,b[1]+flap);gD.quadraticCurveTo(b[0]-4,b[1]-6,b[0],b[1]);
+gD.quadraticCurveTo(b[0]+5,b[1]-6,b[0]+14,b[1]+flap);
+gD.stroke();
+});
+
+mesaD(-25,272,150,92,"#a85f4d");
+mesaD(150,272,130,62,"#c47a55");
+mesaD(300,272,110,78,"#b96a4e");
+mesaD(405,272,145,105,"#9d5548");
+
+// desert
+let sand=gD.createLinearGradient(0,255,0,340);
+sand.addColorStop(0,"#f2c66d");sand.addColorStop(1,"#c98a3d");
+gD.fillStyle=sand;gD.fillRect(0,258,520,82);
+gD.fillStyle="#a96f2f";gD.fillRect(0,272,520,5);
+
+gD.strokeStyle="rgba(120,72,20,.5)";gD.lineWidth=3;
+for(let x=-(frameD*4%55);x<520;x+=55){
+gD.beginPath();gD.moveTo(x,306);gD.lineTo(x+28,306);gD.stroke();
+}
+
+// grass
+gD.strokeStyle="#4c9a2a";gD.lineWidth=3;
+for(let x=25;x<520;x+=82){
+for(let i=-2;i<=2;i++){
+gD.beginPath();gD.moveTo(x,292);gD.lineTo(x+i*6,292-13-Math.abs(i)*-2);gD.stroke();
+}
+}
+
+cactus.forEach(function(c){cactusD(c.x,278,c.size)});
+
+// dust
+if(playingD&&dinoY>=272){
+gD.fillStyle="rgba(255,235,190,.75)";
+for(let i=0;i<5;i++){
+gD.beginPath();
+gD.arc(48-i*13,270-Math.random()*8,7+i*2,0,7);
+gD.fill();
+}
+}
+dinoDrawD(105,dinoY+6,playingD&&dinoY>=272);
+
+if(!playingD){
+gD.fillStyle="rgba(0,0,0,.42)";
+gD.beginPath();gD.roundRect(145,132,230,56,16);gD.fill();
+gD.strokeStyle="#69ff2e";gD.lineWidth=2;gD.stroke();
+gD.fillStyle="white";gD.font="bold italic 28px Arial";gD.textAlign="center";
+gD.fillText("TAP TO RUN!",260,168);gD.textAlign="left";
+}
+};
+
+moveD1=function(){
+frameD++;scoreD++;
+if(scoreD%10==0)document.getElementById("d1score").textContent=Math.floor(scoreD/10);
+speedD=6+Math.floor(scoreD/450);
+
+velD+=.85;dinoY+=velD;
+if(dinoY>272){dinoY=272;velD=0}
+
+cloudsD.forEach(function(c){
+c.x-=.7;
+if(c.x<-60){c.x=570;c.y=38+Math.random()*70}
+});
+
+if(frameD%92==0||(frameD>80&&Math.random()<.006&&(!cactus.length||cactus[cactus.length-1].x<330))){
+cactus.push({x:545,size:58+Math.random()*24});
+}
+cactus.forEach(function(c){c.x-=speedD});
+cactus=cactus.filter(c=>c.x>-50);
+
+for(let c of cactus){
+if(c.x>72&&c.x<142&&dinoY>278-c.size+10){
+gameOverD1();return;
+}
+}
+drawD1();
+};
+
+resetD1();
+  </script>
