@@ -2343,3 +2343,142 @@ if(name=="Basketball 3D"){beep(700);showBasket()}
 else playBeforeBasket(name);
 };
                                                 </script>
+<style>
+#baskPowerWrap{position:absolute;left:22px;right:22px;bottom:178px;z-index:7;height:30px;border:3px solid #fff;border-radius:999px;background:#222;overflow:hidden;box-shadow:0 6px 16px #000a}
+#baskPower{height:100%;width:0;background:linear-gradient(90deg,#18c94f,#ffd400,#ff3355)}
+#baskPowerZone{position:absolute;left:72%;width:16%;top:0;bottom:0;border-left:3px solid #fff;border-right:3px solid #fff;background:rgba(255,255,255,.28)}
+#baskPowerText{position:absolute;left:0;right:0;bottom:212px;z-index:7;text-align:center;color:#fff;font-size:19px;font-weight:900;text-shadow:2px 2px #000}
+</style>
+<script>
+let baskDefender,baskPowerValue=0,baskPerfect=false,baskBlocked=false;
+let baskConfetti=[],baskTrail=[];
+let showBasketBeforeUpgrade=showBasket;
+showBasket=function(){
+showBasketBeforeUpgrade();
+baskConfetti=[];baskTrail=[];baskPerfect=false;baskBlocked=false;
+basketInner.insertAdjacentHTML("beforeend",`
+<div id="baskPowerText">🏀 POWER: Stop in the white zone!</div>
+<div id="baskPowerWrap"><div id="baskPower"></div><div id="baskPowerZone"></div></div>`);
+baskDefender=makePlayer();
+baskDefender.position.set(0,-.15,-6.15);
+baskDefender.rotation.y=Math.PI;
+baskDefender.scale.set(1.12,1.12,1.12);
+baskScene.add(baskDefender);
+document.getElementById("baskInfo").textContent="Shot 1 • Beat the defender!";
+};
+shootBasket=function(){
+if(!baskStarted||baskState!="aim")return;
+baskState="shooting";baskT=0;
+baskPerfect=baskPowerValue>=72&&baskPowerValue<=88;
+baskBlocked=false;
+if(baskPowerValue<72)baskAimY-=(72-baskPowerValue)*.026;
+if(baskPowerValue>88)baskAimY+=(baskPowerValue-88)*.045;
+if(!baskPerfect)baskAimX+=(Math.random()-.5)*.55;
+if(baskDefender&&Math.abs(baskDefender.position.x-baskAimX)<.85&&baskPowerValue<66){
+baskBlocked=true;
+baskAimX+=baskAimX>=baskDefender.position.x?1.7:-1.7;
+}
+beep(baskPerfect?950:560);
+document.getElementById("baskMessage").textContent=
+baskPerfect?"⭐ PERFECT POWER!":baskBlocked?"🖐️ BLOCKED!":"";
+};
+function spawnBaskConfetti(){
+for(let i=0;i<90;i++){
+let piece=B(baskScene,.13,.20,.03,hoopX,3.8,-8.2,
+M([0xff3355,0xffd400,0x18c94f,0x4db8ff,0xff8a00][i%5],.5,0));
+piece.userData.vx=(Math.random()-.5)*.22;
+piece.userData.vy=.08+Math.random()*.18;
+piece.userData.vz=(Math.random()-.5)*.16;
+baskConfetti.push(piece);}
+}
+finishBasket=function(){
+let dist=Math.hypot(baskAimX-hoopX,baskAimY-3.65);
+let scored=dist<.52&&!baskBlocked;
+let msg=document.getElementById("baskMessage");
+if(scored){
+baskScore++;baskStreak++;
+let earned=70+baskStreak*20+(baskPerfect?100:0);
+coins+=earned;spawnBaskConfetti();
+msg.textContent=baskPerfect?"⭐ PERFECT! +🪙"+earned:
+baskStreak>=3?"🔥 ON FIRE! +🪙"+earned:"🏀 SCORE! +🪙"+earned;
+beep(1250);
+}else{
+baskStreak=0;
+msg.textContent=baskBlocked?"🖐️ DEFENDER BLOCKED YOU!":
+dist<1?"😮 SO CLOSE!":"❌ MISSED!";
+beep(190);}
+baskScoreHud.textContent=baskScore+"/10";
+baskCoinHud.textContent=coins;saveCars();
+baskState="result";
+setTimeout(()=>{
+if(baskShot>=10){
+baskStarted=false;
+let bonus=baskScore==10?600:baskScore>=7?350:baskScore>=4?180:70;
+coins+=bonus;saveCars();
+alert("🏆 Full Time!\nBaskets: "+baskScore+"/10\nBonus: 🪙 "+bonus+"\nCoins: "+coins);
+showBasket();return;}
+baskShot++;baskState="aim";baskT=0;baskBlocked=false;baskPerfect=false;
+baskBall.position.set(0,1.75,4.6);
+msg.textContent="";
+document.getElementById("baskInfo").textContent=
+"Shot "+baskShot+(baskShot>=4?" • Defender and hoop are faster!":" • Beat the defender!");
+},1500);
+};
+animateBasket=function(){
+if(!baskOn)return;requestAnimationFrame(animateBasket);
+let now=Date.now();
+if(baskStarted&&baskState=="aim"){
+baskPowerValue=(Math.sin(now*.006)+1)*50;
+let powerBar=document.getElementById("baskPower");
+if(powerBar)powerBar.style.width=baskPowerValue+"%";
+baskAimX=Math.max(-3.6,Math.min(3.6,baskAimX+baskMoveX*.10));
+baskAimY=Math.max(2.2,Math.min(5.4,baskAimY+baskMoveY*.08));
+baskBall.position.y=1.75+Math.sin(now*.007)*.08;
+baskBall.rotation.y+=.03;
+}
+if(baskStarted&&baskShot>=3&&baskState=="aim"){
+hoopX+=hoopSpeed*(baskShot>=7?2.1:1.35);
+if(hoopX>2.3||hoopX<-2.3)hoopSpeed*=-1;
+}
+hoopGroup.position.x=hoopX;
+hoopGroup.position.y=baskShot>=7?Math.sin(now*.004)*.28:0;
+if(baskDefender){
+let targetX=baskAimX*.72+Math.sin(now*.0035)*.55;
+baskDefender.position.x+=(targetX-baskDefender.position.x)*.045;
+baskDefender.position.y=baskState=="shooting"?
+-.15+Math.sin(Math.min(1,baskT)*Math.PI)*1.05:
+-.15+Math.abs(Math.sin(now*.008))*.10;
+baskDefender.rotation.z=Math.sin(now*.006)*.06;
+}
+if(baskState=="shooting"){
+baskT+=.025;
+let t=Math.min(1,baskT);
+baskBall.position.x=baskAimX*t;
+baskBall.position.y=1.75+(baskAimY-1.75)*t+Math.sin(t*Math.PI)*2.25;
+baskBall.position.z=4.6+(-8.28-4.6)*t;
+baskBall.rotation.x-=.32;
+let trail=S(baskScene,.16,baskBall.position.x,baskBall.position.y,baskBall.position.z,
+new THREE.MeshBasicMaterial({color:baskPerfect?0xffd400:0xff8a00,transparent:true,opacity:.75}));
+baskTrail.push(trail);
+if(t>=1){
+let dist=Math.hypot(baskAimX-hoopX,baskAimY-3.65);
+if(dist<.52&&!baskBlocked){baskBall.position.y-=.8;baskBall.position.z=-8.28}
+finishBasket();}
+}
+baskTrail=baskTrail.filter(p=>{
+p.scale.multiplyScalar(.90);p.material.opacity-=.045;
+if(p.material.opacity<=0){baskScene.remove(p);return false}return true;});
+baskConfetti=baskConfetti.filter(p=>{
+p.position.x+=p.userData.vx;p.position.y+=p.userData.vy;p.position.z+=p.userData.vz;
+p.userData.vy-=.008;p.rotation.x+=.12;p.rotation.z+=.09;
+if(p.position.y<.1){baskScene.remove(p);return false}return true;});
+baskTarget.position.set(baskAimX,baskAimY,-8.15);
+baskTarget.visible=baskStarted&&baskState=="aim";
+baskTarget.rotation.z+=.04;
+baskTarget.scale.setScalar(1+Math.sin(now*.01)*.10);
+baskCamera.position.x=baskAimX*.16;
+baskCamera.position.y=baskState=="shooting"?5.25:4.8;
+baskCamera.lookAt(baskAimX*.2,2.25,-8);
+baskRenderer.render(baskScene,baskCamera);
+};
+</script>
