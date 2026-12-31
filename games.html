@@ -165,5 +165,43 @@ grid.innerHTML=games.map(g=>`
 </div>`;
 saveCoins();
 </script>
+<script>
+document.querySelectorAll("#grid .card").forEach(function(card,i){
+if(games[i])card.dataset.level=games[i][3];
+else card.dataset.level="More";
+});
+setDifficulty=function(d,btn){
+difficulty=d;
+document.querySelectorAll(".diff button").forEach(function(b){
+b.classList.remove("selected");
+});
+btn.classList.add("selected");
+let label=d==1?"Easy":d==2?"Medium":"Hard";
+let shown=0;
+document.querySelectorAll("#grid .card").forEach(function(card){
+let match=card.dataset.level==label;
+card.style.display=match?"flex":"none";
+if(match)shown++;
+});
+let heading=document.querySelector(".section h3 .count");
+if(heading)heading.textContent=shown+" "+label.toUpperCase()+" GAMES";
+beep(d==1?650:d==2?800:950);
+vibrate(45);
+document.getElementById("grid").scrollIntoView({behavior:"smooth",block:"start"});
+};
+document.querySelectorAll(".section span").forEach(function(el){
+if(el.textContent.includes("See All")){
+el.style.cursor="pointer";
+el.onclick=function(){
+document.querySelectorAll("#grid .card").forEach(function(card){
+card.style.display="flex";
+});
+let heading=document.querySelector(".section h3 .count");
+if(heading)heading.textContent="30 GAMES";
+beep(720);vibrate(45);
+};
+}
+}
+</script>
 </body>
 </html>
