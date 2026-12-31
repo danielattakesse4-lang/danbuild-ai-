@@ -2558,3 +2558,169 @@ el.textContent="Piano Tiles";
 });
 },700);
 </script>
+<style>
+#pianoBox .box{background:#fff}
+#realPianoBoard{position:absolute;inset:0;touch-action:none;overflow:hidden}
+.realLane{position:absolute;top:0;bottom:0;width:25%;border-right:2px solid #cfd6e2;background:rgba(255,255,255,.72)}
+.realTile{position:absolute;width:25%;background:linear-gradient(180deg,#1b2b47,#020914);border-radius:7px;box-shadow:inset 0 -10px 20px #0009;z-index:3;overflow:hidden}
+.realTile.double{background:linear-gradient(180deg,#27364f,#020914)}
+.realTile .fill{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(180deg,#7dff8a,#12a84b)}
+.realTile.hit{background:#9aa7ba}
+.realTile.wrong{background:#ff1744}
+#realPianoScore{position:absolute;top:72px;left:0;right:0;z-index:7;text-align:center;font-size:64px;font-weight:900;color:#00c8e6;text-shadow:3px 3px #fff;pointer-events:none}
+#realPianoTop{position:absolute;top:138px;right:14px;z-index:7;background:#fff1d6;color:#ff8a00;border-radius:999px;padding:8px 14px;font-weight:900}
+#realPianoSong{position:absolute;top:138px;left:14px;z-index:7;background:#ffffffdd;color:#26324a;border-radius:999px;padding:8px 14px;font-weight:900;max-width:55%}
+#realPianoHint{position:absolute;left:0;right:0;bottom:34px;z-index:7;text-align:center;font-size:24px;font-weight:900;color:#26324a;text-shadow:2px 2px #fff;pointer-events:none}
+#realPianoMenu{position:absolute;left:12px;right:12px;top:178px;z-index:8;background:#ffffffee;border-radius:22px;padding:12px;max-height:58%;overflow-y:auto;box-shadow:0 10px 28px #0007}
+#realPianoMenu h3{margin:8px 4px;color:#16263f}
+#realStartBtn{width:100%;border:0;border-radius:999px;background:linear-gradient(180deg,#7dff8a,#07962e);color:#fff;font-size:24px;font-weight:900;padding:16px;margin-top:12px}
+</style>
+<script>
+let realPianoHolding=null,realPianoHoldStart=0,realPianoReady=false;
+showPiano=function(){
+openBox("pianoBox");pianoOn=true;pianoStarted=false;realPianoReady=true;
+pianoTiles=[];pianoScore=0;pianoNoteIndex=0;pianoCombo=0;realPianoHolding=null;
+pianoInner.innerHTML=`
+<div id="realPianoBoard">
+<div class="realLane" style="left:0"></div><div class="realLane" style="left:25%"></div>
+<div class="realLane" style="left:50%"></div><div class="realLane" style="left:75%"></div>
+</div>
+<button class="flappyBack" onclick="closePiano()">← Games</button>
+<div class="flappyCoins">🪙 <span id="pianoCoinHud">${coins}</span></div>
+<div id="realPianoScore">0</div>
+<div id="realPianoSong">🎵 ${pianoSongs[pianoSong].name}</div>
+<div id="realPianoTop">TOP: ${pianoTopScore}</div>
+<div id="pianoCombo" style="top:184px"></div>
+<div id="realPianoHint">👆 Tap the first black tile to start</div>
+<div id="realPianoMenu">
+<h3>🎨 Background</h3><div class="bgGrid">
+${Object.keys(pianoThemes).map(key=>`
+<button class="bgBtn ${key==pianoTheme?"selected":""}" style="background:${pianoThemes[key].board}"
+onclick="applyRealPianoTheme('${key}',this)">${pianoThemes[key].name}</button>`).join("")}
+</div>
+<h3>🎵 Songs (${Object.keys(pianoSongs).length})</h3><div class="songGrid">
+${Object.keys(pianoSongs).map(key=>`
+<button class="songBtn ${key==pianoSong?"selected":""}" onclick="selectRealPianoSong('${key}',this)">
+🎹 ${pianoSongs[key].name}</button>`).join("")}
+</div>
+<h3>⚡ Speed</h3>
+${[1,2,3,4,5].map(s=>`<button class="speedBtn ${s==pianoSpeed?"selected":""}" onclick="setPianoSpeed(${s},this)">${s}x</button>`).join(" ")}
+<button id="realStartBtn" onclick="readyRealPiano()">▶ READY</button>
+<p>Built by Daniel Atta Kesse</p>
+</div>`;
+let board=document.getElementById("realPianoBoard");
+board.addEventListener("pointerdown",tapRealPiano);
+board.addEventListener("pointerup",releaseRealPiano);
+board.addEventListener("pointercancel",releaseRealPiano);
+applyRealPianoTheme(pianoTheme);
+for(let i=0;i<6;i++)spawnRealPianoTile(innerHeight*.76-i*innerHeight*.20);
+animateRealPiano();
+};
+function applyRealPianoTheme(key,btn){
+pianoTheme=key;localStorage.setItem("danielPianoTheme",key);
+let board=document.getElementById("realPianoBoard");
+if(board)board.style.background=pianoThemes[key].board;
+document.querySelectorAll(".bgBtn").forEach(b=>b.classList.remove("selected"));
+if(btn)btn.classList.add("selected");
+}
+function selectRealPianoSong(key,btn){
+pianoSong=key;pianoNoteIndex=0;
+document.querySelectorAll(".songBtn").forEach(b=>b.classList.remove("selected"));
+btn.classList.add("selected");
+document.getElementById("realPianoSong").textContent="🎵 "+pianoSongs[key].name;
+playPianoNote(pianoSongs[key].notes[0]);
+}
+function readyRealPiano(){
+document.getElementById("realPianoMenu").style.display="none";
+document.getElementById("realPianoHint").textContent="👆 Tap the first black tile to start";
+beep(700);
+}
+function spawnRealPianoTile(y){
+let board=document.getElementById("realPianoBoard");if(!board)return;
+let lane=Math.floor(Math.random()*4);
+let last=pianoTiles[pianoTiles.length-1];
+if(last&&last.lane==lane&&Math.random()<.7)lane=(lane+1+Math.floor(Math.random()*3))%4;
+let type=Math.random()<.16?"long":Math.random()<.13?"double":"normal";
+let lanes=type=="double"?[lane,(lane+2)%4]:[lane];
+lanes.forEach(l=>{
+let el=document.createElement("div");
+el.className="realTile "+type;
+el.innerHTML='<div class="fill"></div>';
+el.style.left=l*25+"%";el.style.top=y+"px";
+el.style.height=(type=="long"?38:19)+"%";
+board.appendChild(el);
+pianoTiles.push({el:el,lane:l,y:y,h:innerHeight*(type=="long"?.38:.19),
+hit:false,type:type});
+});
+}
+function scoreRealPianoTile(tile){
+tile.hit=true;tile.el.classList.add("hit");
+pianoScore++;pianoCombo++;
+document.getElementById("realPianoScore").textContent=pianoScore;
+document.getElementById("pianoCombo").textContent=pianoCombo>=5?"🔥 COMBO x"+pianoCombo:"";
+let notes=pianoSongs[pianoSong].notes;
+playPianoNote(notes[pianoNoteIndex%notes.length]);pianoNoteIndex++;
+if(pianoScore%10==0){
+coins+=30;saveCars();
+document.getElementById("pianoCoinHud").textContent=coins;
+}
+}
+function tapRealPiano(e){
+if(!realPianoReady)return;
+let menu=document.getElementById("realPianoMenu");
+if(menu&&menu.style.display!="none")return;
+e.preventDefault();
+let lane=Math.min(3,Math.floor(e.clientX/innerWidth*4));
+let unhit=pianoTiles.filter(t=>!t.hit).sort((a,b)=>b.y-a.y);
+let lowestY=unhit.length?unhit[0].y:-9999;
+let tile=unhit.find(t=>t.lane==lane&&Math.abs(t.y-lowestY)<10&&
+e.clientY>=t.y&&e.clientY<=t.y+t.h);
+if(!tile){
+if(pianoStarted){pianoCombo=0;gameOverPiano("❌ Wrong tile!")}
+return;
+}
+if(!pianoStarted){
+pianoStarted=true;
+document.getElementById("realPianoHint").textContent="";
+}
+if(tile.type=="long"){
+realPianoHolding=tile;realPianoHoldStart=Date.now();
+let notes=pianoSongs[pianoSong].notes;
+playPianoNote(notes[pianoNoteIndex%notes.length]);pianoNoteIndex++;
+}else{
+scoreRealPianoTile(tile);
+}
+}
+function releaseRealPiano(){
+if(!realPianoHolding)return;
+let held=Date.now()-realPianoHoldStart;
+let tile=realPianoHolding;realPianoHolding=null;
+if(held>=450){
+tile.el.querySelector(".fill").style.height="100%";
+pianoScore++;scoreRealPianoTile(tile);
+}else{
+gameOverPiano("⭐ Hold the long tile longer!");
+}
+}
+function animateRealPiano(){
+if(!pianoOn)return;requestAnimationFrame(animateRealPiano);
+if(realPianoHolding){
+let progress=Math.min(100,(Date.now()-realPianoHoldStart)/6);
+realPianoHolding.el.querySelector(".fill").style.height=progress+"%";
+if(progress>=100){
+let tile=realPianoHolding;realPianoHolding=null;
+pianoScore++;scoreRealPianoTile(tile);
+}
+}
+if(!pianoStarted)return;
+let speed=(3+pianoScore*.05)*pianoSpeed;
+pianoTiles.forEach(tile=>{tile.y+=speed;tile.el.style.top=tile.y+"px"});
+let missed=pianoTiles.find(t=>!t.hit&&t!==realPianoHolding&&t.y>innerHeight);
+if(missed){missed.el.classList.add("wrong");gameOverPiano("😮 You missed a tile!");return}
+pianoTiles=pianoTiles.filter(tile=>{
+if(tile.y>innerHeight+tile.h+20){tile.el.remove();return false}return true;
+});
+let highest=Math.min(...pianoTiles.map(t=>t.y));
+if(highest>-innerHeight*.02)spawnRealPianoTile(highest-innerHeight*.20);
+}
+</script>
