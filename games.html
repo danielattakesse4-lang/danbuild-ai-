@@ -2935,3 +2935,117 @@ return true;
 let rtCardTimer=setInterval(()=>{if(addRealTilesCard())clearInterval(rtCardTimer)},500);
 setTimeout(()=>clearInterval(rtCardTimer),15000);
 </script>
+<style>
+#rtInner{background:#f8fafc!important}
+#rtBoard{background:#f8fafc!important}
+.rtLane{background:transparent!important;border-right:2px solid #e3e8f0!important}
+#rtMenuBtn{top:16px!important;left:16px!important;width:62px!important;height:62px!important;border-radius:18px!important;background:#101b2d!important;font-size:36px!important}
+#rtInner .flappyCoins{
+top:16px!important;right:16px!important;z-index:12!important;
+background:#101b2d!important;color:#fff!important;border-radius:999px!important;
+padding:9px 10px 9px 14px!important;font-size:24px!important;font-weight:900!important;
+display:flex!important;align-items:center!important;gap:8px!important;box-shadow:0 7px 18px #0005!important}
+#rtPlusBtn{width:38px;height:38px;border:0;border-radius:50%;background:#19c94f;color:#fff;font-size:30px;font-weight:900;line-height:1}
+#rtScore{top:18px!important;font-size:82px!important;color:#00c8e6!important;text-shadow:none!important;line-height:1!important}
+#rtSongName{top:112px!important;left:16px!important;background:#eef6ff!important;border:2px solid #c9d9ea!important;color:#26324a!important;border-radius:16px!important;padding:11px 16px!important;font-size:19px!important}
+#rtTop{top:112px!important;right:16px!important;background:#fff!important;border:2px solid #e0e6ef!important;color:#26324a!important;border-radius:16px!important;padding:11px 16px!important;font-size:19px!important}
+.rtTile{width:18.5%!important;margin-left:3.25%!important;background:linear-gradient(180deg,#16263f,#020914)!important;border-radius:12px!important;box-shadow:0 7px 16px #0004!important}
+#rtHint{bottom:54px!important;color:#697386!important;font-size:24px!important;font-weight:600!important}
+#rtHint b{color:#16263f}
+#rtSecret{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(5,13,29,.62);padding:22px}
+#rtSecretCard{width:100%;max-width:380px;background:#fff;border-radius:28px;padding:24px;text-align:center;box-shadow:0 18px 45px #0008}
+#rtSecretInput{width:100%;box-sizing:border-box;border:3px solid #d9dee7;border-radius:16px;padding:16px;font-size:24px;font-weight:900;text-align:center;outline:none}
+#rtSecretInput:focus{border-color:#00c8e6}
+.rtSecretBtn{border:0;border-radius:999px;padding:15px 24px;margin:14px 5px 0;font-size:19px;font-weight:900;color:#fff}
+</style>
+<script>
+function rtMakeTile(lane,y,type){
+let board=document.getElementById("rtBoard");
+let el=document.createElement("div");
+el.className="rtTile";el.innerHTML='<div class="fill"></div>';
+el.style.left=lane*25+"%";el.style.top=y+"px";
+el.style.height=(type=="long"?42:17)+"%";
+board.appendChild(el);
+rt.tiles.push({el:el,lane:lane,y:y,
+h:innerHeight*(type=="long"?.42:.17),hit:false,type:type});
+}
+rtSpawn=function(y){
+let lane=Math.floor(Math.random()*4),last=rt.tiles[rt.tiles.length-1];
+if(last&&last.lane==lane&&Math.random()<.75)lane=(lane+1+Math.floor(Math.random()*3))%4;
+let type=Math.random()<.15?"long":Math.random()<.10?"double":"normal";
+rtMakeTile(lane,y,type);
+if(type=="double")rtMakeTile((lane+2)%4,y,"normal");
+};
+rtAnimate=function(){
+if(!rt.on)return;requestAnimationFrame(rtAnimate);
+if(rt.holding){
+let progress=Math.min(100,(Date.now()-rt.holdStart)/6);
+rt.holding.el.querySelector(".fill").style.height=progress+"%";
+if(progress>=100){let tile=rt.holding;rt.holding=null;rt.score++;rtScoreTile(tile)}
+}
+if(!rt.started)return;
+let speed=(2.7+rt.score*.04)*rt.speed;
+rt.tiles.forEach(t=>{t.y+=speed;t.el.style.top=t.y+"px"});
+let missed=rt.tiles.find(t=>!t.hit&&t!==rt.holding&&t.y>innerHeight);
+if(missed){missed.el.classList.add("wrong");rtGameOver("😮 You missed a tile!");return}
+rt.tiles=rt.tiles.filter(t=>{
+if(t.y>innerHeight+t.h+20){t.el.remove();return false}return true;
+});
+let highest=Math.min(...rt.tiles.map(t=>t.y));
+if(highest>-innerHeight*.02)rtSpawn(highest-innerHeight*.29);
+};
+function openRtSecret(){
+let secret=document.getElementById("rtSecret");
+secret.style.display="flex";
+setTimeout(()=>document.getElementById("rtSecretInput").focus(),80);
+}
+function closeRtSecret(){
+document.getElementById("rtSecret").style.display="none";
+document.getElementById("rtSecretInput").value="";
+}
+function checkRtSecret(){
+let code=document.getElementById("rtSecretInput").value.trim();
+if(code==="Dan123"){
+coins+=10000;saveCars();
+document.getElementById("rtCoins").textContent=coins;
+closeRtSecret();beep(1250);
+alert("🎉 Secret code correct!\nYou won 🪙10,000\nCoins: "+coins);
+}else{
+beep(180);
+alert("❌ Wrong code. Try again.");
+document.getElementById("rtSecretInput").select();
+}
+}
+let showRealTilesBeforePicture=showRealTiles;
+showRealTiles=function(){
+showRealTilesBeforePicture();
+rt.tiles.forEach(t=>t.el.remove());rt.tiles=[];
+rtMakeTile(2,innerHeight*.36,"long");
+rtMakeTile(0,innerHeight*.42,"normal");
+rtMakeTile(3,innerHeight*.24,"normal");
+rtMakeTile(1,innerHeight*.17,"normal");
+let coinBox=document.querySelector("#rtInner .flappyCoins");
+coinBox.innerHTML='⭐ <span id="rtCoins">'+coins+'</span>'+
+'<button id="rtPlusBtn" onclick="openRtSecret()">+</button>';
+document.getElementById("rtSongName").innerHTML="🎵 "+rtSongs[rt.song][0];
+document.getElementById("rtTop").innerHTML="🏆 TOP&nbsp; "+rt.top;
+document.getElementById("rtHint").innerHTML=
+"Tap the <b>first black tile</b> to start<br>👆";
+rtInner.insertAdjacentHTML("beforeend",`
+<div id="rtSecret">
+<div id="rtSecretCard">
+<div style="font-size:58px">🪙</div>
+<h2>Secret Code</h2>
+<p>Type the secret code to win <b>🪙10,000</b></p>
+<input id="rtSecretInput" type="text" placeholder="Enter code"
+autocomplete="off" autocapitalize="off">
+<br>
+<button class="rtSecretBtn" style="background:#18a84b" onclick="checkRtSecret()">✓ Claim</button>
+<button class="rtSecretBtn" style="background:#ff3355" onclick="closeRtSecret()">✕ Close</button>
+</div>
+</div>`);
+document.getElementById("rtSecretInput").addEventListener("keydown",e=>{
+if(e.key==="Enter")checkRtSecret();
+});
+};
+</script>
