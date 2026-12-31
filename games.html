@@ -225,5 +225,27 @@ beep(800);vibrate(50);
 };
 });
   </script>
+  <script>
+document.querySelectorAll("a,button,span,div").forEach(function(el){
+if(el.textContent.trim()=="See All ›"||el.textContent.trim()=="See All >"||el.textContent.trim()=="See All"){
+el.style.cursor="pointer";
+el.onclick=function(e){
+e.preventDefault();
+let shown=0;
+document.querySelectorAll("#grid .card").forEach(function(card){
+card.style.setProperty("display","flex","important");
+shown++;
+});
+document.querySelectorAll(".diff button").forEach(function(b){
+b.classList.remove("selected");
+});
+let badge=document.querySelector(".count");
+if(badge)badge.textContent=shown+" GAMES";
+beep(900);vibrate(50);
+document.querySelector("#grid").scrollIntoView({behavior:"smooth"});
+};
+}
+});
+  </script>
 </body>
 </html>
