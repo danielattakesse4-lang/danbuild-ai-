@@ -3335,4 +3335,35 @@ finishDiceRoll(results);
 step();
 };
   </script>
-  
+  <script>
+let playBeforeDiceFix=playGame;
+playGame=function(name){
+if(String(name).toLowerCase().includes("dice")){
+beep(700);
+showDice();
+return;
+}
+playBeforeDiceFix(name);
+};
+function fixDiceButton(){
+document.querySelectorAll("button").forEach(btn=>{
+let card=btn.closest("div");
+while(card&&!card.textContent.includes("Dice Roll")){
+card=card.parentElement;
+}
+if(card&&card.textContent.includes("Dice Roll")&&
+card.textContent.includes("96k plays")&&btn.textContent.includes("Play")){
+btn.removeAttribute("onclick");
+btn.onclick=function(e){
+e.preventDefault();
+e.stopPropagation();
+beep(700);
+showDice();
+};
+}
+});
+}
+fixDiceButton();
+setInterval(fixDiceButton,1000);
+  </script>
+
