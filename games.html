@@ -1091,3 +1091,175 @@ oldMoveF3();
 drawF3();
 };
  </script> 
+<script>
+document.querySelectorAll("#grid .card").forEach(function(card){
+if(card.textContent.toLowerCase().includes("brick")){
+let clean=card.cloneNode(true);
+card.replaceWith(clean);
+clean.onclick=openB1;
+}
+});
+
+let b1=document.createElement("div");
+b1.innerHTML=`
+<div id="b1box" style="display:none;position:fixed;inset:0;width:100vw;height:100dvh;background:radial-gradient(circle at 50% 8%,#07306e,#01040f 65%);z-index:999999;text-align:center;color:white;overflow:hidden;padding:12px;box-sizing:border-box;font-family:Arial">
+<div style="font-size:38px;font-weight:900;font-style:italic;line-height:.95">
+<span style="color:#ff4081;text-shadow:0 3px 0 #c2185b,0 0 12px #ff4081,0 0 34px #ff1744">🧱 DAN BRICK</span><br>
+<span style="color:#35e0ff;text-shadow:0 3px 0 #0066ff,0 0 12px #00cfff,0 0 34px #008cff">BREAKER 4D ✨</span>
+</div>
+<div style="display:flex;justify-content:space-around;width:92%;margin:13px auto 11px;padding:10px 4px;border:2px solid #1687ff;border-radius:18px;background:#04122e;font-size:18px;font-weight:bold;box-shadow:0 0 18px #0066ff,inset 0 0 16px #003cff">
+<span>Score: <b id="b1score" style="color:#ffd600">0</b></span>
+<span>❤️ <b id="b1lives">3</b></span>
+<span>🏆 Best: <b id="b1best" style="color:#ffd600">0</b></span>
+</div>
+<canvas id="b1canvas" width="360" height="440" style="border:3px solid #00e5ff;border-radius:20px;box-shadow:0 0 12px #00e5ff,0 0 34px #008cff,0 0 62px #004cff;width:min(94vw,47dvh);height:min(57dvh,115vw);background:#050816"></canvas>
+<button id="b1start" style="display:block;width:72%;margin:12px auto 9px;background:linear-gradient(#69ff2e,#00b300);color:white;border:2px solid #8dff57;padding:12px;border-radius:18px;font-size:28px;font-weight:900;font-style:italic;box-shadow:0 0 14px #39ff14,0 0 36px #00c853">▶ START</button>
+<button id="b1close" style="display:block;width:72%;margin:0 auto 8px;background:linear-gradient(#ff3355,#c40000);color:white;border:2px solid #ff7a90;padding:12px;border-radius:18px;font-size:28px;font-weight:900;font-style:italic;box-shadow:0 0 14px #ff1744,0 0 36px #d50000">⊗ CLOSE</button>
+<div style="font-size:20px;font-weight:bold;font-style:italic;color:#35e0ff;text-shadow:0 0 14px #00cfff">👆 Drag to move the paddle</div>
+</div>`;
+document.body.appendChild(b1);
+
+let cb=document.getElementById("b1canvas"),gb=cb.getContext("2d");
+let paddleB,ballB,bricksB,scoreB,livesB,bestB=localStorage.getItem("b1best")||0,timerB,playingB=false;
+let brickColors=["#ff1744","#ff9100","#ffd600","#39ff14","#00cfff","#d500f9"];
+
+function openB1(){
+let box=document.getElementById("b1box");
+box.style.display="block";
+document.body.style.overflow="hidden";
+if(box.requestFullscreen)box.requestFullscreen().catch(function(){});
+resetB1();
+try{beep(800);vibrate(50)}catch(e){}
+}
+function closeB1(){
+playingB=false;clearInterval(timerB);
+document.getElementById("b1box").style.display="none";
+document.body.style.overflow="auto";
+if(document.fullscreenElement)document.exitFullscreen();
+}
+document.getElementById("b1close").onclick=closeB1;
+document.getElementById("b1start").onclick=startB1;
+
+function movePaddleB(clientX){
+let rect=cb.getBoundingClientRect();
+let x=(clientX-rect.left)*(360/rect.width);
+paddleB=Math.max(0,Math.min(360-86,x-43));
+if(!playingB)ballB.x=paddleB+43;
+drawB1();
+}
+cb.addEventListener("touchmove",function(e){
+e.preventDefault();
+movePaddleB(e.touches[0].clientX);
+},{passive:false});
+cb.addEventListener("touchstart",function(e){
+movePaddleB(e.touches[0].clientX);
+},{passive:true});
+cb.addEventListener("mousemove",function(e){
+movePaddleB(e.clientX);
+});
+
+function resetB1(){
+paddleB=137;
+ballB={x:180,y:382,dx:3,dy:-4};
+scoreB=0;livesB=3;playingB=false;
+bricksB=[];
+for(let r=0;r<6;r++)for(let c=0;c<6;c++){
+bricksB.push({x:14+c*56,y:42+r*30,w:50,h:23,color:brickColors[r],alive:true});
+}
+updateB1();
+drawB1();
+}
+function updateB1(){
+document.getElementById("b1score").textContent=scoreB;
+document.getElementById("b1lives").textContent=livesB;
+document.getElementById("b1best").textContent=bestB;
+}
+function startB1(){
+if(playingB)return;
+playingB=true;
+timerB=setInterval(moveB1,20);
+try{beep(700)}catch(e){}
+}
+function drawB1(){
+gb.fillStyle="#050816";gb.fillRect(0,0,360,440);
+gb.fillStyle="rgba(0,207,255,.08)";
+for(let x=0;x<360;x+=30)gb.fillRect(x,0,1,440);
+for(let y=0;y<440;y+=30)gb.fillRect(0,y,360,1);
+
+bricksB.forEach(function(br){
+if(!br.alive)return;
+let grad=gb.createLinearGradient(br.x,br.y,br.x,br.y+br.h);
+grad.addColorStop(0,"white");
+grad.addColorStop(.25,br.color);
+grad.addColorStop(1,br.color);
+gb.fillStyle=grad;
+gb.shadowColor=br.color;gb.shadowBlur=16;
+gb.beginPath();gb.roundRect(br.x,br.y,br.w,br.h,7);gb.fill();
+gb.shadowBlur=0;
+});
+
+let pg=gb.createLinearGradient(paddleB,0,paddleB+86,0);
+pg.addColorStop(0,"#0066ff");
+pg.addColorStop(.5,"#35e0ff");
+pg.addColorStop(1,"#0066ff");
+gb.fillStyle=pg;
+gb.shadowColor="#00cfff";gb.shadowBlur=24;
+gb.beginPath();gb.roundRect(paddleB,402,86,16,9);gb.fill();
+gb.shadowBlur=0;
+
+let bg=gb.createRadialGradient(ballB.x-4,ballB.y-4,2,ballB.x,ballB.y,13);
+bg.addColorStop(0,"white");
+bg.addColorStop(.45,"#ffd600");
+bg.addColorStop(1,"#ff6d00");
+gb.fillStyle=bg;
+gb.shadowColor="#ffd600";gb.shadowBlur=26;
+gb.beginPath();gb.arc(ballB.x,ballB.y,11,0,7);gb.fill();
+gb.shadowBlur=0;
+}
+function moveB1(){
+ballB.x+=ballB.dx;
+ballB.y+=ballB.dy;
+
+if(ballB.x<12||ballB.x>348)ballB.dx*=-1;
+if(ballB.y<12)ballB.dy*=-1;
+
+if(ballB.y+11>=402&&ballB.y<420&&ballB.x>paddleB&&ballB.x<paddleB+86){
+ballB.dy=-Math.abs(ballB.dy);
+ballB.dx=((ballB.x-(paddleB+43))/43)*4.5;
+try{beep(650);vibrate(30)}catch(e){}
+}
+
+bricksB.forEach(function(br){
+if(br.alive&&ballB.x>br.x&&ballB.x<br.x+br.w&&ballB.y-11<br.y+br.h&&ballB.y+11>br.y){
+br.alive=false;
+ballB.dy*=-1;
+scoreB+=10;
+if(scoreB>bestB){bestB=scoreB;localStorage.setItem("b1best",bestB)}
+updateB1();
+try{beep(950);vibrate(50)}catch(e){}
+}
+});
+
+if(bricksB.every(br=>!br.alive)){
+playingB=false;clearInterval(timerB);
+try{beep(1400);vibrate(250)}catch(e){}
+alert("🏆 YOU WIN! Score: "+scoreB);
+resetB1();return;
+}
+
+if(ballB.y>445){
+livesB--;
+updateB1();
+try{beep(150);vibrate(300)}catch(e){}
+if(livesB<=0){
+playingB=false;clearInterval(timerB);
+alert("💥 Game Over! Score: "+scoreB);
+resetB1();return;
+}
+playingB=false;clearInterval(timerB);
+ballB={x:paddleB+43,y:382,dx:3,dy:-4};
+}
+drawB1();
+}
+  </script>
+  
