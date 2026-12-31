@@ -504,3 +504,47 @@ document.getElementById("s6level").textContent=Math.floor(score6/50)+1;
 drawS6();
 };
 </script>
+<script>
+let walls6=[
+{x:3,y:3},{x:11,y:3},
+{x:3,y:11},{x:11,y:11}
+];
+
+let oldDraw6=drawS6;
+drawS6=function(){
+oldDraw6();
+if(Math.floor(score6/50)+1>=2){
+walls6.forEach(function(w){
+g6.fillStyle="#123d7a";
+g6.shadowColor="#00cfff";
+g6.shadowBlur=22;
+g6.beginPath();
+g6.roundRect(w.x*24+2,w.y*24+2,20,20,6);
+g6.fill();
+g6.shadowBlur=0;
+g6.strokeStyle="#00e5ff";
+g6.lineWidth=2;
+g6.stroke();
+});
+}
+};
+
+let oldMove6=moveS6;
+moveS6=function(){
+let nextHead={x:snake6[0].x+dx6,y:snake6[0].y+dy6};
+let level=Math.floor(score6/50)+1;
+
+if(level>=2&&walls6.some(w=>w.x==nextHead.x&&w.y==nextHead.y)){
+playing6=false;
+clearInterval(timer6);
+golden6=null;
+try{beep(150);vibrate(300)}catch(e){}
+alert("💥 You hit a wall! Score: "+score6);
+resetS6();
+document.getElementById("s6level").textContent=1;
+return;
+}
+oldMove6();
+drawS6();
+};
+</script>
