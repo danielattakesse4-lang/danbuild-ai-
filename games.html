@@ -2149,3 +2149,23 @@ drawD1();
 
 resetD1();
   </script>
+<script>
+setTimeout(function(){
+document.querySelectorAll("#grid .card").forEach(function(card){
+if(card.textContent.toLowerCase().includes("dino")){
+let clean=card.cloneNode(true);
+clean.removeAttribute("onclick");
+card.replaceWith(clean);
+clean.addEventListener("click",function(e){
+e.preventDefault();
+e.stopPropagation();
+if(typeof openD1=="function"){
+openD1();
+}else{
+alert("Dino base code is missing. Paste the first Dino code before the upgrade code.");
+}
+},true);
+}
+});
+},300);
+</script>
