@@ -203,5 +203,27 @@ beep(720);vibrate(45);
 }
 }
 </script>
+  <script>
+document.querySelectorAll(".diff button").forEach(function(btn,index){
+btn.onclick=function(){
+difficulty=index+1;
+document.querySelectorAll(".diff button").forEach(function(b){
+b.classList.remove("selected");
+});
+btn.classList.add("selected");
+let wanted=["Easy","Medium","Hard"][index];
+let shown=0;
+document.querySelectorAll("#grid .card").forEach(function(card){
+let level=card.querySelector(".level");
+let match=level&&level.textContent.trim()==wanted;
+card.style.setProperty("display",match?"flex":"none","important");
+if(match)shown++;
+});
+let badge=document.querySelector(".count");
+if(badge)badge.textContent=shown+" "+wanted.toUpperCase()+" GAMES";
+beep(800);vibrate(50);
+};
+});
+  </script>
 </body>
 </html>
