@@ -385,4 +385,34 @@ if(dx6==-a&&dy6==-b)return;
 dx6=a;dy6=b;
 }
   </script>
-  
+  <script>
+let box6=document.getElementById("s6box");
+let can6=document.getElementById("s6canvas");
+
+box6.style.padding="6px 8px";
+box6.children[0].style.fontSize="32px";
+box6.children[2].style.margin="6px";
+box6.children[2].style.padding="7px 20px";
+box6.children[2].style.fontSize="17px";
+
+can6.style.width="min(94vw,43dvh)";
+can6.style.height="min(94vw,43dvh)";
+
+document.getElementById("s6start").style.padding="11px";
+document.getElementById("s6start").style.fontSize="20px";
+document.getElementById("s6close").style.padding="11px";
+document.getElementById("s6close").style.fontSize="20px";
+document.getElementById("s6start").parentElement.style.margin="9px 4px";
+
+document.querySelectorAll(".s6btn").forEach(function(b){
+b.style.height="54px";
+b.style.fontSize="36px";
+b.parentElement.style.gridTemplateColumns="70px 70px 70px";
+b.parentElement.style.gap="6px";
+});
+
+let center6=document.querySelectorAll(".s6btn")[1].nextElementSibling;
+center6.style.height="54px";
+center6.style.lineHeight="54px";
+center6.style.fontSize="30px";
+  </script>
