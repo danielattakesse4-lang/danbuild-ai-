@@ -3207,3 +3207,132 @@ rtInner.insertAdjacentHTML("beforeend",
 '<div id="rtImportHint">👆 Tap song title to import MP3</div>');
 };
 </script>
+<style>
+#dicePanel{background:linear-gradient(180deg,#ffffff,#eef3ff)!important;border:3px solid #ffd400}
+#diceRollBtn{background:linear-gradient(90deg,#ff3355,#ff9800,#ffd400)!important;color:#231400!important}
+.diceChoice{box-shadow:0 4px 10px #0002}
+</style>
+<script>
+makeDiceMesh=function(){
+let values=[3,4,1,6,2,5];
+let mats=values.map(v=>new THREE.MeshPhysicalMaterial({
+map:diceFaceTexture(v),roughness:.16,metalness:.02,
+clearcoat:1,clearcoatRoughness:.12
+}));
+let die=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.8,1.8),mats);
+die.castShadow=true;die.receiveShadow=true;
+let edges=new THREE.LineSegments(
+new THREE.EdgesGeometry(die.geometry),
+new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.65})
+);
+die.add(edges);
+return die;
+};
+let showDiceBeforeFresh=showDice;
+showDice=function(){
+showDiceBeforeFresh();
+diceScene.background=new THREE.Color(0x07152e);
+diceScene.fog=new THREE.Fog(0x07152e,18,48);
+diceCamera.position.set(0,6.4,10.5);
+diceCamera.lookAt(0,.2,-.4);
+diceMeshes.forEach((old,i)=>{
+let fresh=makeDiceMesh();
+fresh.position.copy(old.position);
+fresh.rotation.copy(old.rotation);
+diceScene.remove(old);diceScene.add(fresh);
+diceMeshes[i]=fresh;
+});
+let spot1=new THREE.SpotLight(0xffffff,2.2,35,.55,.45,1);
+spot1.position.set(-7,13,7);spot1.castShadow=true;
+spot1.shadow.mapSize.set(2048,2048);diceScene.add(spot1);
+let spot2=new THREE.SpotLight(0xffd400,1.5,35,.55,.5,1);
+spot2.position.set(7,13,7);diceScene.add(spot2);
+let purple=new THREE.PointLight(0x8b3dff,1.4,25);
+purple.position.set(0,5,-7);diceScene.add(purple);
+let goldRing=new THREE.Mesh(
+new THREE.TorusGeometry(6.55,.13,18,90),
+M(0xffd400,.22,.9)
+);
+goldRing.rotation.x=Math.PI/2;goldRing.position.y=.18;
+goldRing.castShadow=true;diceScene.add(goldRing);
+let innerRing=new THREE.Mesh(
+new THREE.TorusGeometry(4.65,.045,12,90),
+new THREE.MeshBasicMaterial({color:0xffd400})
+);
+innerRing.rotation.x=Math.PI/2;innerRing.position.y=.035;
+diceScene.add(innerRing);
+let starGeo=new THREE.BufferGeometry(),starPos=[];
+for(let i=0;i<260;i++){
+starPos.push((Math.random()-.5)*42,Math.random()*16+2,-12-Math.random()*18);
+}
+starGeo.setAttribute("position",new THREE.Float32BufferAttribute(starPos,3));
+diceScene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({
+color:0xffffff,size:.09,transparent:true,opacity:.9
+})));
+for(let stack=0;stack<6;stack++){
+let angle=stack/6*Math.PI*2+.35;
+let x=Math.cos(angle)*5.65,z=Math.sin(angle)*5.65;
+for(let i=0;i<5;i++){
+let chip=new THREE.Mesh(
+new THREE.CylinderGeometry(.46,.46,.14,32),
+M([0xff3355,0x145cff,0xffd400,0x18a84b,0x8b3dff,0xff9800][stack],.35,.08)
+);
+chip.position.set(x,.14+i*.15,z);
+chip.rotation.y=Math.random();
+chip.castShadow=true;chip.receiveShadow=true;
+diceScene.add(chip);
+}
+}
+document.querySelector(".spaceScore").innerHTML="🎲 DICE ROLL 3D";
+};
+rollDice=function(){
+if(diceRolling)return;
+if(coins<diceBet){alert("Not enough coins! Use the green + secret code.");return}
+coins-=diceBet;saveCars();diceCoinHud.textContent=coins;
+diceRolling=true;diceRollBtn.disabled=true;diceRollBtn.textContent="🎲 TUMBLING...";
+diceResult.textContent="The dice are flying!";
+let results=[1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6)];
+let starts=diceMeshes.map(d=>({
+x:d.rotation.x,y:d.rotation.y,z:d.rotation.z,
+px:d.position.x,py:d.position.y,pz:d.position.z
+}));
+let targets=results.map((v,i)=>{
+let r=diceTargetRotation(v);
+return{
+x:r[0]+Math.PI*2*(4+i),y:r[1]+Math.PI*2*(3+i),
+z:r[2]+Math.PI*2*(4-i),px:i?2.05:-2.05,pz:i?.35:-.25
+};
+});
+let start=Date.now(),duration=1750,lastTick=0;
+function step(){
+let t=Math.min(1,(Date.now()-start)/duration);
+let ease=1-Math.pow(1-t,3);
+diceMeshes.forEach((die,i)=>{
+die.rotation.x=starts[i].x+(targets[i].x-starts[i].x)*ease;
+die.rotation.y=starts[i].y+(targets[i].y-starts[i].y)*ease;
+die.rotation.z=starts[i].z+(targets[i].z-starts[i].z)*ease;
+let bounce=Math.abs(Math.sin(t*Math.PI*(4+i)))*(1-t);
+die.position.x=starts[i].px+(targets[i].px-starts[i].px)*ease+
+Math.sin(t*Math.PI*3+i*2)*.85*(1-t);
+die.position.z=starts[i].pz+(targets[i].pz-starts[i].pz)*ease+
+Math.cos(t*Math.PI*2+i)*1.05*(1-t);
+die.position.y=.92+Math.sin(t*Math.PI)*3.1+bounce*.75;
+});
+diceCamera.position.x=Math.sin(Date.now()*.045)*.08*(1-t);
+diceCamera.position.y=6.4+Math.cos(Date.now()*.04)*.06*(1-t);
+diceCamera.lookAt(0,.2,-.4);
+if(t<1&&Date.now()-lastTick>130){
+lastTick=Date.now();beep(280+Math.random()*320);
+}
+if(t<1){requestAnimationFrame(step);return}
+diceCamera.position.set(0,6.4,10.5);diceCamera.lookAt(0,.2,-.4);
+diceMeshes.forEach((die,i)=>{
+die.position.set(targets[i].px,.92,targets[i].pz);
+die.rotation.set(targets[i].x,targets[i].y,targets[i].z);
+});
+finishDiceRoll(results);
+}
+step();
+};
+  </script>
+  
