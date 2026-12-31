@@ -2541,3 +2541,20 @@ onclick="applyPianoTheme('${key}',this)">${pianoThemes[key].name}</button>`).joi
 applyPianoTheme(pianoTheme);
 };
                                      </script>
+<script>
+let playBeforePianoKeysFix=playGame;
+playGame=function(name){
+if(name=="Piano Keys"||name=="Piano"||name=="Piano Tiles"){
+beep(700);showPiano();
+}else{
+playBeforePianoKeysFix(name);
+}
+};
+setTimeout(()=>{
+document.querySelectorAll("button,.gameCard,.card,.game,div").forEach(el=>{
+if(el.children.length<6&&el.textContent.trim()=="Piano Keys"){
+el.textContent="Piano Tiles";
+}
+});
+},700);
+</script>
