@@ -1316,3 +1316,128 @@ ballB.dy=saveDy;
 if(playingB)rafB=requestAnimationFrame(loopB1);
 };
 </script>
+<script>
+document.querySelectorAll("#grid .card").forEach(function(card){
+if(card.textContent.toLowerCase().includes("memory")){
+let clean=card.cloneNode(true);
+card.replaceWith(clean);
+clean.onclick=openM1;
+}
+});
+
+let m1=document.createElement("div");
+m1.innerHTML=`
+<div id="m1box" style="display:none;position:fixed;inset:0;width:100vw;height:100dvh;background:radial-gradient(circle at 50% 8%,#4a0072,#01040f 68%);z-index:999999;text-align:center;color:white;overflow:hidden;padding:12px;box-sizing:border-box;font-family:Arial">
+<div style="font-size:40px;font-weight:900;font-style:italic;line-height:.95">
+<span style="color:#e040fb;text-shadow:0 3px 0 #8e24aa,0 0 12px #e040fb,0 0 34px #d500f9">🃏 DAN MEMORY</span><br>
+<span style="color:#35e0ff;text-shadow:0 3px 0 #0066ff,0 0 12px #00cfff,0 0 34px #008cff">4D ✨</span>
+</div>
+<div style="display:flex;justify-content:space-around;width:92%;margin:13px auto 12px;padding:10px 4px;border:2px solid #e040fb;border-radius:18px;background:#1a0533;font-size:18px;font-weight:bold;box-shadow:0 0 18px #d500f9,inset 0 0 16px #6a1b9a">
+<span>Pairs: <b id="m1pairs" style="color:#ffd600">0/8</b></span>
+<span>Moves: <b id="m1moves" style="color:#35e0ff">0</b></span>
+<span>🏆 Best: <b id="m1best" style="color:#ffd600">-</b></span>
+</div>
+<div id="m1grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:min(94vw,52dvh);margin:0 auto"></div>
+<button id="m1restart" style="display:block;width:72%;margin:14px auto 9px;background:linear-gradient(#69ff2e,#00b300);color:white;border:2px solid #8dff57;padding:12px;border-radius:18px;font-size:27px;font-weight:900;font-style:italic;box-shadow:0 0 14px #39ff14,0 0 36px #00c853">↻ RESTART</button>
+<button id="m1close" style="display:block;width:72%;margin:0 auto 8px;background:linear-gradient(#ff3355,#c40000);color:white;border:2px solid #ff7a90;padding:12px;border-radius:18px;font-size:27px;font-weight:900;font-style:italic;box-shadow:0 0 14px #ff1744,0 0 36px #d50000">⊗ CLOSE</button>
+<div style="font-size:20px;font-weight:bold;font-style:italic;color:#ea80fc;text-shadow:0 0 14px #d500f9">👆 Tap two cards to match</div>
+</div>`;
+document.body.appendChild(m1);
+
+let firstM=null,secondM=null,lockM=false,pairsM=0,movesM=0;
+let bestM=localStorage.getItem("m1best")||"-";
+let iconsM=["🍎","🚗","🐶","⚽","🎸","🚀","🍦","🦋"];
+
+function openM1(){
+let box=document.getElementById("m1box");
+box.style.display="block";
+document.body.style.overflow="hidden";
+if(box.requestFullscreen)box.requestFullscreen().catch(function(){});
+resetM1();
+try{beep(800);vibrate(50)}catch(e){}
+}
+function closeM1(){
+document.getElementById("m1box").style.display="none";
+document.body.style.overflow="auto";
+if(document.fullscreenElement)document.exitFullscreen();
+}
+document.getElementById("m1close").onclick=closeM1;
+document.getElementById("m1restart").onclick=resetM1;
+
+function resetM1(){
+firstM=null;secondM=null;lockM=false;pairsM=0;movesM=0;
+document.getElementById("m1pairs").textContent="0/8";
+document.getElementById("m1moves").textContent=0;
+document.getElementById("m1best").textContent=bestM;
+
+let cards=[...iconsM,...iconsM].sort(()=>Math.random()-.5);
+let grid=document.getElementById("m1grid");
+grid.innerHTML="";
+
+cards.forEach(function(icon){
+let card=document.createElement("button");
+card.dataset.icon=icon;
+card.textContent="🃏";
+card.style.cssText="aspect-ratio:1;border:2px solid #e040fb;border-radius:16px;background:linear-gradient(145deg,#6a1b9a,#311b92);color:white;font-size:40px;box-shadow:0 0 14px #d500f9,inset 0 0 18px #ab47bc;transition:transform .25s";
+card.onclick=function(){flipM1(card)};
+grid.appendChild(card);
+});
+try{beep(650)}catch(e){}
+}
+
+function flipM1(card){
+if(lockM||card==firstM||card.dataset.done)return;
+
+card.textContent=card.dataset.icon;
+card.style.background="linear-gradient(145deg,#ffffff,#e1f5fe)";
+card.style.transform="scale(1.06)";
+try{beep(700);vibrate(30)}catch(e){}
+
+if(!firstM){
+firstM=card;
+return;
+}
+
+secondM=card;
+movesM++;
+document.getElementById("m1moves").textContent=movesM;
+
+if(firstM.dataset.icon==secondM.dataset.icon){
+firstM.dataset.done=1;
+secondM.dataset.done=1;
+firstM.style.background="linear-gradient(145deg,#69ff2e,#00b300)";
+secondM.style.background="linear-gradient(145deg,#69ff2e,#00b300)";
+firstM.style.boxShadow="0 0 22px #39ff14";
+secondM.style.boxShadow="0 0 22px #39ff14";
+pairsM++;
+document.getElementById("m1pairs").textContent=pairsM+"/8";
+try{beep(1100);vibrate(90)}catch(e){}
+firstM=null;secondM=null;
+
+if(pairsM==8){
+if(bestM=="-"||movesM<bestM){
+bestM=movesM;
+localStorage.setItem("m1best",bestM);
+document.getElementById("m1best").textContent=bestM;
+}
+setTimeout(function(){
+try{beep(1400);vibrate(300)}catch(e){}
+alert("🏆 YOU WIN! Moves: "+movesM);
+},350);
+}
+}else{
+lockM=true;
+try{beep(300)}catch(e){}
+setTimeout(function(){
+firstM.textContent="🃏";
+secondM.textContent="🃏";
+firstM.style.background="linear-gradient(145deg,#6a1b9a,#311b92)";
+secondM.style.background="linear-gradient(145deg,#6a1b9a,#311b92)";
+firstM.style.transform="scale(1)";
+secondM.style.transform="scale(1)";
+firstM=null;secondM=null;lockM=false;
+},750);
+}
+}
+  </script>
+  
