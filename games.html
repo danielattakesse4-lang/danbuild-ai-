@@ -548,3 +548,196 @@ oldMove6();
 drawS6();
 };
 </script>
+<script>
+document.querySelectorAll("#grid .card").forEach(function(card){
+if(card.textContent.toLowerCase().includes("flappy")){
+let clean=card.cloneNode(true);
+card.replaceWith(clean);
+clean.onclick=openF2;
+}
+});
+
+let f2=document.createElement("div");
+f2.innerHTML=`
+<div id="f2box" style="display:none;position:fixed;inset:0;width:100vw;height:100dvh;background:radial-gradient(circle at 50% 12%,#07306e,#01040f 68%);z-index:999999;text-align:center;color:white;overflow:hidden;padding:10px 10px;box-sizing:border-box;font-family:Arial">
+<div style="position:relative;font-size:39px;font-weight:900;font-style:italic;line-height:1">
+<span style="position:absolute;left:12%;top:-24px;font-size:34px;filter:drop-shadow(0 0 12px #ffd600)">🐤</span>
+<span style="color:#ffd600;text-shadow:0 3px 0 #ff8f00,0 0 10px #ffd600,0 0 28px #ff8f00">DAN FLAPPY</span>
+<span style="color:#00cfff;text-shadow:0 3px 0 #0066ff,0 0 10px #00cfff,0 0 28px #008cff">4D</span>
+</div>
+<div style="display:inline-block;width:82%;margin:14px 0 11px;padding:10px;border:2px solid #1687ff;border-radius:16px;background:#061a3d;font-size:21px;box-shadow:0 0 18px #0066ff,inset 0 0 16px #003cff">
+Score: <b id="f2score">0</b> &nbsp;|&nbsp; 🏆 Best: <b id="f2best">0</b>
+</div>
+<br>
+<canvas id="f2canvas" width="360" height="440" style="border:3px solid #00e5ff;border-radius:20px;box-shadow:0 0 12px #00e5ff,0 0 34px #008cff,0 0 62px #004cff;width:min(94vw,54dvh);height:min(66dvh,115vw)"></canvas>
+<div style="display:flex;justify-content:center;gap:14px;margin:13px 2px 8px">
+<button id="f2start" style="flex:1;background:linear-gradient(#69ff2e,#00b300);color:white;border:2px solid #8dff57;padding:14px;border-radius:16px;font-size:25px;font-weight:900;font-style:italic;box-shadow:0 0 14px #39ff14,0 0 36px #00c853;text-shadow:0 2px 4px #005500">▶ START</button>
+<button id="f2close" style="flex:1;background:linear-gradient(#ff3355,#c40000);color:white;border:2px solid #ff7a90;padding:14px;border-radius:16px;font-size:25px;font-weight:900;font-style:italic;box-shadow:0 0 14px #ff1744,0 0 36px #d50000;text-shadow:0 2px 4px #550000">✖ CLOSE</button>
+</div>
+<div style="font-size:21px;font-weight:bold;color:#4dd0ff;text-shadow:0 0 14px #00cfff">👆 Tap the sky to fly</div>
+</div>`;
+document.body.appendChild(f2);
+
+let c2=document.getElementById("f2canvas"),g2=c2.getContext("2d");
+let bird2,vel2,pipes2,score2,best2=localStorage.getItem("f2best")||0,timer2,playing2=false,frame2;
+
+function openF2(){
+let box=document.getElementById("f2box");
+box.style.display="block";
+document.body.style.overflow="hidden";
+if(box.requestFullscreen)box.requestFullscreen().catch(function(){});
+resetF2();
+try{beep(800);vibrate(50)}catch(e){}
+}
+function closeF2(){
+playing2=false;clearInterval(timer2);
+document.getElementById("f2box").style.display="none";
+document.body.style.overflow="auto";
+if(document.fullscreenElement)document.exitFullscreen();
+}
+document.getElementById("f2close").onclick=closeF2;
+document.getElementById("f2start").onclick=startF2;
+c2.addEventListener("touchstart",function(e){
+e.preventDefault();
+if(!playing2)startF2();
+flapF2();
+},{passive:false});
+c2.onclick=function(){
+if(!playing2)startF2();
+flapF2();
+};
+
+function resetF2(){
+bird2=205;vel2=0;score2=0;frame2=0;playing2=false;
+pipes2=[{x:252,top:118,passed:false}];
+document.getElementById("f2score").textContent=0;
+document.getElementById("f2best").textContent=best2;
+drawF2();
+}
+function startF2(){
+if(playing2)return;
+playing2=true;
+timer2=setInterval(moveF2,20);
+}
+function flapF2(){
+vel2=-8;
+try{beep(700);vibrate(30)}catch(e){}
+}
+function cloudF2(x,y,s){
+g2.fillStyle="rgba(255,255,255,.95)";
+g2.shadowColor="white";g2.shadowBlur=12;
+g2.beginPath();
+g2.ellipse(x,y,34*s,17*s,0,0,7);
+g2.ellipse(x+25*s,y+3*s,27*s,14*s,0,0,7);
+g2.ellipse(x-27*s,y+5*s,24*s,12*s,0,0,7);
+g2.fill();g2.shadowBlur=0;
+}
+function pipeF2(x,y,h,topPipe){
+let grad=g2.createLinearGradient(x,0,x+66,0);
+grad.addColorStop(0,"#007a00");
+grad.addColorStop(.28,"#39ff14");
+grad.addColorStop(.52,"#b9ff8a");
+grad.addColorStop(.75,"#00c853");
+grad.addColorStop(1,"#005c00");
+g2.fillStyle=grad;
+g2.shadowColor="#39ff14";g2.shadowBlur=16;
+g2.fillRect(x,y,66,h);
+let capY=topPipe?y+h-30:y;
+g2.fillRect(x-5,capY,76,30);
+g2.shadowBlur=0;
+g2.strokeStyle="#006400";g2.lineWidth=2;
+g2.strokeRect(x-5,capY,76,30);
+}
+function drawF2(){
+let sky=g2.createLinearGradient(0,0,0,440);
+sky.addColorStop(0,"#0288d1");
+sky.addColorStop(.55,"#29b6f6");
+sky.addColorStop(1,"#81d4fa");
+g2.fillStyle=sky;g2.fillRect(0,0,360,440);
+
+let sun=g2.createRadialGradient(58,58,4,58,58,48);
+sun.addColorStop(0,"white");
+sun.addColorStop(.35,"#fff59d");
+sun.addColorStop(1,"rgba(255,235,59,0)");
+g2.fillStyle=sun;g2.fillRect(0,0,130,130);
+
+cloudF2(190,72,.8);
+cloudF2(28,142,1.15);
+cloudF2(330,205,.9);
+cloudF2(205,278,.85);
+cloudF2(25,330,1.25);
+
+pipes2.forEach(function(p){
+pipeF2(p.x,0,p.top,true);
+pipeF2(p.x,p.top+138,440,true==false);
+pipeF2(p.x,p.top+138,302-p.top,false);
+});
+
+g2.fillStyle="#7a4a21";g2.fillRect(0,398,360,42);
+g2.fillStyle="#8d5a2b";
+for(let i=0;i<28;i++)g2.fillRect((i*47)%360,406+(i*13)%28,5,4);
+g2.fillStyle="#39d914";g2.fillRect(0,388,360,16);
+g2.fillStyle="#69ff2e";
+for(let x=0;x<360;x+=9){
+g2.beginPath();
+g2.moveTo(x,392);g2.lineTo(x+4,374);g2.lineTo(x+8,392);
+g2.fill();
+}
+
+// Big cute chick
+g2.save();
+g2.translate(112,bird2);
+g2.rotate(Math.max(-.4,Math.min(.65,vel2*.055)));
+g2.shadowColor="#ffd600";g2.shadowBlur=28;
+let body=g2.createRadialGradient(-12,-18,6,0,0,48);
+body.addColorStop(0,"#fff59d");
+body.addColorStop(.55,"#ffd600");
+body.addColorStop(1,"#ffb300");
+g2.fillStyle=body;
+g2.beginPath();g2.ellipse(0,0,42,36,0,0,7);g2.fill();
+g2.shadowBlur=0;
+g2.fillStyle="#ffca28";
+g2.beginPath();g2.ellipse(-18,4,21,13,-.65,0,7);g2.fill();
+g2.strokeStyle="#ff8f00";g2.lineWidth=3;g2.stroke();
+g2.fillStyle="white";
+g2.beginPath();g2.arc(19,-10,8,0,7);g2.fill();
+g2.fillStyle="black";
+g2.beginPath();g2.arc(21,-10,4.5,0,7);g2.fill();
+g2.fillStyle="white";
+g2.beginPath();g2.arc(22,-12,1.6,0,7);g2.fill();
+g2.fillStyle="#ff6d00";
+g2.beginPath();
+g2.moveTo(36,-5);g2.lineTo(52,1);g2.lineTo(36,8);
+g2.closePath();g2.fill();
+g2.strokeStyle="#e65100";g2.lineWidth=4;
+g2.beginPath();g2.moveTo(-12,34);g2.lineTo(-16,44);g2.moveTo(8,35);g2.lineTo(6,45);g2.stroke();
+g2.restore();
+}
+function moveF2(){
+frame2++;
+vel2+=.45;
+bird2+=vel2;
+if(frame2%105==0)pipes2.push({x:370,top:50+Math.random()*215,passed:false});
+pipes2.forEach(function(p){
+p.x-=3;
+if(!p.passed&&p.x+66<112){
+p.passed=true;score2++;
+document.getElementById("f2score").textContent=score2;
+try{beep(950);vibrate(50)}catch(e){}
+}
+});
+pipes2=pipes2.filter(p=>p.x>-85);
+let hit=bird2<34||bird2>356;
+pipes2.forEach(function(p){
+if(146>p.x&&78<p.x+66&&(bird2-30<p.top||bird2+30>p.top+138))hit=true;
+});
+if(hit){
+playing2=false;clearInterval(timer2);
+if(score2>best2){best2=score2;localStorage.setItem("f2best",best2)}
+try{beep(150);vibrate(300)}catch(e){}
+alert("💥 Game Over! Score: "+score2);
+resetF2();return;
+}
+drawF2();
+}
+</script>
