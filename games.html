@@ -3775,3 +3775,120 @@ else playGame(title);
 repairAllGameButtons();
 setInterval(repairAllGameButtons,250);
 </script>
+<style>
+#cardBox4D{position:fixed;inset:0;z-index:9999;display:none;background:radial-gradient(circle at 50% 20%,#6a35ff,#160b3d 65%,#050218)}
+#cardInner4D{position:absolute;inset:0;overflow:hidden;padding:92px 14px 16px;box-sizing:border-box}
+#cardBoard4D{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;max-width:520px;margin:18px auto;perspective:900px}
+.flipCard4D{aspect-ratio:.78;position:relative;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.8,.25,1.25);cursor:pointer}
+.flipCard4D.flipped{transform:rotateY(180deg) scale(1.04)}
+.flipCard4D.matched{transform:rotateY(180deg) scale(1.08);filter:drop-shadow(0 0 14px #ffd400)}
+.cardFace4D{position:absolute;inset:0;border-radius:20px;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:3px solid #fff;box-shadow:0 12px 24px #0009}
+.cardBack4D{background:linear-gradient(145deg,#ff3355,#6a35ff 55%,#00b7d4);font-size:52px;color:#fff}
+.cardFront4D{background:linear-gradient(180deg,#fff,#eaf2ff);font-size:64px;transform:rotateY(180deg)}
+#cardFlash4D{position:absolute;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .25s;background:radial-gradient(circle,#fff9,#ffd40066,transparent 72%)}
+@keyframes cardShake4D{0%,100%{transform:translate(0,0)}25%{transform:translate(-6px,3px)}50%{transform:translate(6px,-3px)}75%{transform:translate(-4px,-2px)}}
+.cardShake4D{animation:cardShake4D .16s linear 4}
+.confetti4D{position:absolute;top:-20px;z-index:6;width:11px;height:17px;border-radius:3px;pointer-events:none;animation:confettiFall4D 1.8s ease-in forwards}
+@keyframes confettiFall4D{to{transform:translateY(110vh) rotate(720deg);opacity:.2}}
+</style>
+<div id="cardBox4D"><div id="cardInner4D"></div></div>
+<script>
+let card4DOpen=[],card4DMatched=0,card4DMoves=0,card4DBusy=false,card4DStart=0;
+function vibrate4D(pattern){if(navigator.vibrate)navigator.vibrate(pattern)}
+function flash4D(innerId){
+let flash=document.getElementById("cardFlash4D");
+if(flash){flash.style.opacity="1";setTimeout(()=>flash.style.opacity="0",260)}
+}
+function confetti4D(){
+let inner=document.getElementById("cardInner4D");
+for(let i=0;i<55;i++){
+let p=document.createElement("div");p.className="confetti4D";
+p.style.left=Math.random()*100+"%";
+p.style.background=["#ff3355","#ffd400","#18a84b","#00b7d4","#8b3dff"][i%5];
+p.style.animationDelay=Math.random()*.45+"s";
+inner.appendChild(p);setTimeout(()=>p.remove(),2600);
+}
+}
+function showCardFlip(){
+let box=document.getElementById("cardBox4D");
+box.style.display="block";
+card4DOpen=[];card4DMatched=0;card4DMoves=0;card4DBusy=false;card4DStart=Date.now();
+let icons=["🚗","⚽","🎲","🎹","🏀","🚀"];
+let deck=[...icons,...icons].sort(()=>Math.random()-.5);
+cardInner4D.innerHTML=`
+<div id="cardFlash4D"></div>
+<button class="flappyBack" onclick="closeCardFlip()">← Games</button>
+<div class="flappyCoins">🪙 <span id="cardCoinHud">${coins}</span></div>
+<div class="spaceHud">
+<div class="spaceScore">🃏 CARD FLIP 4D</div>
+<div style="font-size:20px;font-weight:900;text-shadow:2px 2px #000">
+Pairs: <span id="cardPairsHud">0</span>/6 &nbsp; Moves: <span id="cardMovesHud">0</span>
+</div></div>
+<div id="cardBoard4D">
+${deck.map((icon,i)=>`
+<div class="flipCard4D" data-icon="${icon}" onclick="flipCard4D(this)">
+<div class="cardFace4D cardBack4D">★</div>
+<div class="cardFace4D cardFront4D">${icon}</div>
+</div>`).join("")}
+</div>
+<div style="text-align:center;color:#fff;font-weight:bold;text-shadow:2px 2px #000">
+Match all 6 pairs to win coins!<br>
+<span style="font-size:12px;opacity:.85">Built by Daniel Atta Kesse</span>
+</div>`;
+vibrate4D([60,40,60]);beep(700);
+}
+function closeCardFlip(){
+document.getElementById("cardBox4D").style.display="none";
+}
+function flipCard4D(card){
+if(card4DBusy||card.classList.contains("flipped"))return;
+card.classList.add("flipped");
+card4DOpen.push(card);
+vibrate4D(45);beep(620+card4DOpen.length*130);
+if(card4DOpen.length<2)return;
+card4DMoves++;cardMovesHud.textContent=card4DMoves;
+let a=card4DOpen[0],b=card4DOpen[1];
+card4DOpen=[];
+if(a.dataset.icon==b.dataset.icon){
+card4DBusy=true;
+setTimeout(()=>{
+a.classList.add("matched");b.classList.add("matched");
+card4DMatched++;cardPairsHud.textContent=card4DMatched;
+coins+=30;saveCars();cardCoinHud.textContent=coins;
+vibrate4D([90,50,140]);flash4D();beep(1100);
+setTimeout(()=>beep(1350),140);
+card4DBusy=false;
+if(card4DMatched==6)winCardFlip();
+},420);
+}else{
+card4DBusy=true;
+setTimeout(()=>{
+let inner=document.getElementById("cardInner4D");
+inner.classList.remove("cardShake4D");void inner.offsetWidth;
+inner.classList.add("cardShake4D");
+vibrate4D([120,60,120]);beep(230);
+a.classList.remove("flipped");b.classList.remove("flipped");
+card4DBusy=false;
+},850);
+}
+}
+function winCardFlip(){
+let seconds=Math.round((Date.now()-card4DStart)/1000);
+let bonus=Math.max(50,320-card4DMoves*10-seconds*2);
+coins+=bonus;saveCars();cardCoinHud.textContent=coins;
+vibrate4D([160,70,160,70,300]);flash4D();confetti4D();
+beep(1000);setTimeout(()=>beep(1250),180);setTimeout(()=>beep(1500),360);
+setTimeout(()=>{
+alert("🏆 YOU WIN CARD FLIP 4D!\nMoves: "+card4DMoves+
+"\nTime: "+seconds+" seconds\nBonus: 🪙 "+bonus+"\nCoins: "+coins);
+showCardFlip();
+},900);
+}
+let playBeforeCardFlip=playGame;
+playGame=function(name){
+if(String(name).toLowerCase().includes("card flip")){
+beep(700);showCardFlip();return;
+}
+playBeforeCardFlip(name);
+};
+</script>
