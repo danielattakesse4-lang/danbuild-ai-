@@ -2403,4 +2403,76 @@ resetD1();
 }
 resetD1();
   </script>
-  
+ <script>
+let tapStartD=0,lastTapD=0,tapCountD=0,flyUntilD=0;
+
+jumpD1=function(){
+let now=Date.now();
+
+if(!playingD){
+playingD=true;
+timerD=setInterval(moveD1,20);
+try{beep(700)}catch(e){}
+}
+
+if(now-lastTapD>650){
+tapStartD=now;
+tapCountD=0;
+}
+lastTapD=now;
+tapCountD++;
+
+if(now-tapStartD>=5000&&tapCountD>=8&&now>flyUntilD){
+flyUntilD=now+6000;
+tapStartD=now;
+tapCountD=0;
+try{beep(1500);vibrate(300)}catch(e){}
+}
+
+if(now<flyUntilD){
+velD=-4;
+}else if(dinoY>=272){
+velD=-15;
+try{beep(950);vibrate(40)}catch(e){}
+}
+};
+document.getElementById("d1jump").onclick=function(){jumpD1()};
+cD.onclick=function(){jumpD1()};
+
+setInterval(function(){
+let now=Date.now();
+if(!playingD||now>=flyUntilD)return;
+
+// fly up and bob in the sky
+let targetY=118+Math.sin(now/180)*14;
+dinoY+=(targetY-dinoY)*.12;
+velD=0;
+
+// wings
+let flap=Math.sin(now/55)*18;
+gD.save();
+gD.translate(92,dinoY-58);
+gD.fillStyle="white";
+gD.shadowColor="#35e0ff";gD.shadowBlur=22;
+gD.beginPath();
+gD.ellipse(-28,-18-flap,38,16,-.65,0,7);
+gD.ellipse(-18,2-flap*.55,30,13,-.35,0,7);
+gD.fill();
+gD.restore();
+
+// sparkles
+gD.font="24px Arial";
+gD.fillText("✨",35+Math.random()*45,dinoY-15+Math.random()*35);
+gD.fillText("✨",120+Math.random()*35,dinoY-85+Math.random()*30);
+
+// flying text
+gD.fillStyle="rgba(0,0,0,.45)";
+gD.beginPath();gD.roundRect(150,14,220,44,14);gD.fill();
+gD.strokeStyle="#35e0ff";gD.lineWidth=2;gD.stroke();
+gD.fillStyle="white";
+gD.font="bold italic 25px Arial";
+gD.textAlign="center";
+gD.fillText("🪽 FLYING! "+Math.ceil((flyUntilD-now)/1000),260,44);
+gD.textAlign="left";
+},20);
+            </script> 
