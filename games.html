@@ -3707,3 +3707,62 @@ sceneZ.fog.color.set(0xa8dcff);
 sceneZ.fog.near=42;sceneZ.fog.far=135;
 zdraw();
                                                  </script>
+<script>
+// lock the top bar so coins stop moving it
+let topBarZ=document.getElementById("z9coins").parentElement.parentElement;
+topBarZ.style.width="74%";
+topBarZ.style.display="grid";
+topBarZ.style.gridTemplateColumns="1.25fr 1fr 0.85fr";
+topBarZ.style.alignItems="center";
+topBarZ.style.fontVariantNumeric="tabular-nums";
+topBarZ.querySelectorAll("span").forEach(function(s){
+s.style.textAlign="center";
+s.style.whiteSpace="nowrap";
+s.style.overflow="hidden";
+});
+["z9score","z9coins","z9best"].forEach(function(id){
+let el=document.getElementById(id);
+el.style.display="inline-block";
+el.style.minWidth="2.2em";
+el.style.textAlign="left";
+el.style.fontVariantNumeric="tabular-nums";
+});
+
+// speedometer
+let speedoZ=document.createElement("div");
+speedoZ.style.cssText="position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:118px;height:118px;border-radius:50%;background:radial-gradient(circle at 50% 42%,#263238 0%,#0b1116 68%);border:4px solid #00cfff;box-shadow:0 0 18px #00cfff,inset 0 0 22px rgba(0,207,255,.45);z-index:25;pointer-events:none;font-family:Arial";
+speedoZ.innerHTML=`
+<div style="position:absolute;inset:7px;border-radius:50%;border:3px solid rgba(255,255,255,.16)"></div>
+<span style="position:absolute;left:13px;bottom:27px;color:#8be9ff;font-size:11px;font-weight:900">0</span>
+<span style="position:absolute;left:8px;top:34px;color:#8be9ff;font-size:11px;font-weight:900">80</span>
+<span style="position:absolute;left:50%;top:6px;transform:translateX(-50%);color:#ffd600;font-size:12px;font-weight:900">160</span>
+<span style="position:absolute;right:5px;top:34px;color:#ff9100;font-size:11px;font-weight:900">240</span>
+<span style="position:absolute;right:7px;bottom:27px;color:#ff1744;font-size:11px;font-weight:900">320</span>
+<div id="z9needle" style="position:absolute;left:50%;bottom:50%;width:5px;height:43px;margin-left:-2.5px;border-radius:5px;background:linear-gradient(#ffd600,#ff1744);box-shadow:0 0 9px #ff1744;transform-origin:50% 100%;transform:rotate(-120deg)"></div>
+<div style="position:absolute;left:50%;top:50%;width:17px;height:17px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#ffffff,#607d8b);border:2px solid #102a43"></div>
+<div style="position:absolute;left:0;right:0;bottom:17px;text-align:center;color:white;line-height:1">
+<b id="z9speed" style="font-size:25px;font-style:italic;text-shadow:0 0 8px #00cfff">0</b>
+<div style="font-size:10px;font-weight:900;color:#8be9ff;letter-spacing:1px">KM/H</div></div>`;
+z9.appendChild(speedoZ);
+
+let shownSpeedZ=0;
+let drawBeforeSpeedZ=zdraw;
+zdraw=function(){
+drawBeforeSpeedZ();
+let targetSpeedZ=0;
+if(zplay){
+if(zbrake)targetSpeedZ=42;
+else if(zgas)targetSpeedZ=198*zcar()[5];
+else targetSpeedZ=(92+Math.min(55,Math.floor(zscore/500)*7))*zcar()[5];
+}
+shownSpeedZ+=(targetSpeedZ-shownSpeedZ)*0.09;
+if(Math.abs(targetSpeedZ-shownSpeedZ)<0.6)shownSpeedZ=targetSpeedZ;
+let kmhZ=Math.round(shownSpeedZ);
+document.getElementById("z9speed").textContent=kmhZ;
+document.getElementById("z9speed").style.color=
+kmhZ>230?"#ff1744":kmhZ>160?"#ffd600":"white";
+document.getElementById("z9needle").style.transform=
+"rotate("+(-120+Math.min(320,kmhZ)/320*240)+"deg)";
+};
+zdraw();
+</script>
