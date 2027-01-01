@@ -3988,3 +3988,48 @@ renZ.render(sceneZ,camZ);
 };
 zdraw();
   </script>
+<script>
+// remove the 28 heavy coin lights
+coinPoolZ.forEach(function(coin){
+let lights=[];
+coin.traverse(function(part){if(part.isPointLight)lights.push(part)});
+lights.forEach(l=>l.parent.remove(l));
+});
+// lower resolution a bit for speed, still sharp
+renZ.setPixelRatio(Math.min(devicePixelRatio,1.3));
+renZ.setSize(innerWidth,innerHeight);
+// smaller shadows
+sunZ.shadow.mapSize.set(1024,1024);
+if(sunZ.shadow.map){sunZ.shadow.map.dispose();sunZ.shadow.map=null;}
+// only cars cast shadows, houses/trees/coins don't
+sceneZ.traverse(function(part){if(part.isMesh)part.castShadow=false});
+[playerZ].concat(enemyPoolZ).forEach(function(car){
+car.traverse(function(part){if(part.isMesh)part.castShadow=true});
+});
+// draw each frame ONCE instead of twice
+let lastRoadFastZ=zroad;
+zdraw=function(){
+let movedZ=Math.max(0,(zroad-lastRoadFastZ)*0.2);
+lastRoadFastZ=zroad;
+let px=(zx-180)/85*3.1;
+coinPoolZ.forEach(function(coin){
+if(zplay)coin.position.z+=movedZ;
+coin.rotation.y+=0.09;
+if(zplay&&coin.position.z>-7&&coin.position.z<1&&Math.abs(coin.position.x-px)<2.1){
+coin.position.x+=(px-coin.position.x)*0.16;
+}
+if(zplay&&coin.position.z>-0.6&&coin.position.z<1.6&&Math.abs(coin.position.x-px)<1.25){
+zcoins+=5;zsave();coinPopupZ();
+try{vibrate(35)}catch(err){}
+coin.position.z-=168;
+coin.position.x=lanesZ[Math.floor(Math.random()*3)];
+}
+if(coin.position.z>9){
+coin.position.z-=168;
+coin.position.x=lanesZ[Math.floor(Math.random()*3)];
+}
+});
+drawBeforeCoinsZ();
+};
+zdraw();
+</script>
