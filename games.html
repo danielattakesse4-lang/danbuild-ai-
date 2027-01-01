@@ -3766,3 +3766,131 @@ document.getElementById("z9needle").style.transform=
 };
 zdraw();
 </script>
+<script>
+// move speedometer above the controls, smaller
+speedoZ.style.width="92px";
+speedoZ.style.height="92px";
+speedoZ.style.bottom="196px";
+speedoZ.style.opacity="0.94";
+// arrows back to proper circles
+[leftBtnZ,rightBtnZ].forEach(function(b){
+b.style.flex="none";
+b.style.width="78px";
+b.style.height="78px";
+b.style.padding="0";
+b.style.borderRadius="50%";
+b.style.fontSize="36px";
+});
+leftBtnZ.parentElement.style.width="auto";
+leftBtnZ.parentElement.style.gap="14px";
+leftBtnZ.parentElement.style.bottom="22px";
+
+// real reflections: sky environment reflected in paint, glass and road
+let envCanvasZ=document.createElement("canvas");
+envCanvasZ.width=512;envCanvasZ.height=256;
+let egZ=envCanvasZ.getContext("2d");
+let envGradZ=egZ.createLinearGradient(0,0,0,256);
+envGradZ.addColorStop(0,"#0d47a1");envGradZ.addColorStop(0.42,"#64b5f6");
+envGradZ.addColorStop(0.52,"#e3f2fd");envGradZ.addColorStop(0.56,"#43a047");
+envGradZ.addColorStop(1,"#1b5e20");
+egZ.fillStyle=envGradZ;egZ.fillRect(0,0,512,256);
+let sunGlowZ=egZ.createRadialGradient(390,62,4,390,62,70);
+sunGlowZ.addColorStop(0,"rgba(255,255,240,1)");
+sunGlowZ.addColorStop(0.25,"rgba(255,241,160,.85)");
+sunGlowZ.addColorStop(1,"rgba(255,241,160,0)");
+egZ.fillStyle=sunGlowZ;egZ.fillRect(300,0,190,150);
+egZ.fillStyle="rgba(255,255,255,.85)";
+[[70,55],[180,38],[300,72],[460,45]].forEach(function(cl){
+egZ.beginPath();egZ.ellipse(cl[0],cl[1],42,13,0,0,7);egZ.fill();});
+let envTexZ=new THREE.CanvasTexture(envCanvasZ);
+envTexZ.mapping=THREE.EquirectangularReflectionMapping;
+let pmremZ=new THREE.PMREMGenerator(renZ);
+sceneZ.environment=pmremZ.fromEquirectangular(envTexZ).texture;
+
+// mountains were washed out by fog, push fog back
+sceneZ.fog.near=65;sceneZ.fog.far=190;
+// shinier wet-look road reflecting the sky
+roadZ.material.roughness=0.32;
+roadZ.material.metalness=0.12;
+roadZ.material.envMapIntensity=0.9;
+groundZ.material.envMapIntensity=0.25;
+
+// carbon fiber texture
+let carbonZ=patternTexZ(function(g){
+g.fillStyle="#15181c";g.fillRect(0,0,256,256);
+for(let y=0;y<256;y+=16)for(let x=0;x<256;x+=16){
+g.fillStyle=((x+y)/16)%2?"#2b3138":"#0c0e11";
+g.fillRect(x,y,15,15);}
+});
+carbonZ.repeat.set(3,1);
+// tire tread texture
+let treadZ=patternTexZ(function(g){
+g.fillStyle="#0d0d0d";g.fillRect(0,0,256,256);
+g.strokeStyle="#2e2e2e";g.lineWidth=10;
+for(let x=-40;x<300;x+=42){
+g.beginPath();g.moveTo(x,256);g.lineTo(x+70,0);g.stroke();}
+});
+treadZ.repeat.set(6,1);
+
+// extra real details on every car
+function detailCarZ(car){
+car.traverse(function(part){
+if(part.isMesh&&part.material&&part.material.clearcoat!==undefined){
+part.material.envMapIntensity=1.6;
+}
+});
+// carbon spoiler top and side skirts
+let carbonMatZ=new THREE.MeshStandardMaterial({map:carbonZ,roughness:0.35,metalness:0.4,envMapIntensity:1.1});
+let spoilerTopZ=new THREE.Mesh(new THREE.BoxGeometry(2.56,0.045,0.59),carbonMatZ);
+spoilerTopZ.position.set(0,1.545,2.24);spoilerTopZ.rotation.x=0.1;car.add(spoilerTopZ);
+[-1.04,1.04].forEach(function(x){
+let skirt=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.22,2.7),carbonMatZ);
+skirt.position.set(x,0.28,0.1);car.add(skirt);
+// side air intake
+let intake=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.42,0.95),
+new THREE.MeshStandardMaterial({color:0x0a0c0e,roughness:0.6}));
+intake.position.set(x*1.01,0.72,0.95);car.add(intake);
+});
+// red brake calipers and tread
+car.userData.wheels.forEach(function(wheel){
+wheel.children[0].material=new THREE.MeshStandardMaterial({map:treadZ,roughness:0.95});
+let caliper=new THREE.Mesh(new THREE.BoxGeometry(0.44,0.2,0.16),
+new THREE.MeshStandardMaterial({color:0xd50000,roughness:0.4}));
+caliper.position.set(0,0.16,-0.18);wheel.add(caliper);
+});
+}
+detailCarZ(playerZ);
+enemyPoolZ.forEach(detailCarZ);
+
+// realistic pine trees between the round trees
+for(let i=0;i<34;i++){
+let side=i%2?1:-1;
+let pine=new THREE.Group();
+let trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.22,1.7,8),matZ(0x4e342e,1));
+trunk.position.y=0.85;trunk.castShadow=true;pine.add(trunk);
+[[1.35,1.9,0x14532d],[1.05,2.85,0x166534],[0.72,3.7,0x15803d],[0.4,4.45,0x16a34a]].forEach(function(layer){
+let cone=new THREE.Mesh(new THREE.ConeGeometry(layer[0],1.7,10),matZ(layer[2],0.95));
+cone.position.y=layer[1];cone.castShadow=true;pine.add(cone);
+});
+pine.position.set(side*(8.5+Math.random()*7),0,-i*7.4-Math.random()*3);
+let ps=0.85+Math.random()*0.8;pine.scale.set(ps,ps,ps);
+sceneZ.add(pine);treesZ.push(pine);
+}
+// bushes with berries near guardrails
+for(let i=0;i<26;i++){
+let side=i%2?1:-1;
+let bush=new THREE.Group();
+[[0,0.42,0,0.55],[-0.42,0.32,0.15,0.4],[0.42,0.34,-0.1,0.42]].forEach(function(p){
+let blob=new THREE.Mesh(new THREE.SphereGeometry(p[3],10,8),matZ(0x1e7a34,0.95));
+blob.position.set(p[0],p[1],p[2]);blob.castShadow=true;bush.add(blob);});
+for(let b=0;b<7;b++){
+let berry=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,8),matZ(0xff1744,0.5));
+berry.position.set((Math.random()-0.5)*0.9,0.35+Math.random()*0.45,(Math.random()-0.5)*0.7);
+bush.add(berry);
+}
+bush.position.set(side*6.6,0,-i*9.6-Math.random()*4);
+sceneZ.add(bush);treesZ.push(bush);
+}
+zdraw();
+  </script>
+  
