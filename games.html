@@ -2626,3 +2626,23 @@ if(playingR)speedR=speedR*myCarR().speed;
 };
 drawR1();
  </script>   
+<script>
+setTimeout(function(){
+document.querySelectorAll("#grid .card").forEach(function(card){
+if(card.textContent.toLowerCase().includes("dan racing")){
+let clean=card.cloneNode(true);
+clean.removeAttribute("onclick");
+card.replaceWith(clean);
+clean.addEventListener("click",function(e){
+e.preventDefault();
+e.stopPropagation();
+if(typeof openR1=="function"){
+openR1();
+}else{
+alert("Racing base code is missing. Paste the first Dan Racing code, then the shop code after it.");
+}
+},true);
+}
+});
+},300);
+</script>
