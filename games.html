@@ -4033,3 +4033,137 @@ drawBeforeCoinsZ();
 };
 zdraw();
 </script>
+<script>
+// hide speedometer when the shop/menu is open
+setInterval(function(){
+let shopOpen=false;
+document.querySelectorAll("div").forEach(function(d){
+if(d.children.length&&d.textContent.includes("CAR SHOP")&&d.offsetParent!==null&&d.getBoundingClientRect().height>300)shopOpen=true;
+});
+speedoZ.style.display=shopOpen?"none":"block";
+},300);
+
+// gear button top right
+let gearZ=document.createElement("button");
+gearZ.textContent="⚙️";
+gearZ.style.cssText="position:absolute;top:64px;right:10px;width:52px;height:52px;border-radius:50%;font-size:27px;background:rgba(10,20,35,.85);border:3px solid #00cfff;box-shadow:0 0 14px #00cfff;z-index:60;cursor:pointer";
+z9.appendChild(gearZ);
+let settingsZ=document.createElement("div");
+settingsZ.style.cssText="position:absolute;inset:0;background:rgba(3,8,18,.92);z-index:70;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Arial;padding:20px;box-sizing:border-box";
+settingsZ.innerHTML=`
+<div style="font-size:36px;font-weight:900;font-style:italic;color:#ffd600;text-shadow:0 0 16px #ff9100">⚙️ SETTINGS</div>
+<div style="color:#8be9ff;font-weight:900;font-size:19px">🎮 CONTROLS</div>
+<div id="z9ctrls" style="display:flex;flex-direction:column;gap:11px;width:82%;max-width:330px"></div>
+<button id="z9soundbtn" style="width:82%;max-width:330px;padding:15px;border-radius:16px;border:3px solid #39ff14;background:#102a16;color:white;font-size:19px;font-weight:900;font-family:Arial"></button>
+<button id="z9closegear" style="width:82%;max-width:330px;padding:15px;border-radius:16px;border:3px solid #ff1744;background:#2a0a12;color:white;font-size:19px;font-weight:900;font-family:Arial">✖ CLOSE</button>`;
+z9.appendChild(settingsZ);
+gearZ.onclick=function(){settingsZ.style.display="flex";drawCtrlBtnsZ()};
+document.getElementById("z9closegear").onclick=function(){settingsZ.style.display="none"};
+
+let ctrlModeZ=localStorage.getItem("danControls")||"arrows";
+let ctrlOptionsZ=[
+["arrows","⬅➡ Arrow Buttons","Classic steering buttons"],
+["swipe","👆 Swipe / Drag","Drag finger on the road"],
+["tilt","📱 Tilt Phone","Tilt left and right to steer"],
+["swap","🔄 Swapped Sides","Arrows right, pedals left"]];
+function applyControlsZ(){
+let steerBox=leftBtnZ.parentElement;
+let pedalBox=document.getElementById("z9gas").parentElement;
+steerBox.style.display=ctrlModeZ=="swipe"||ctrlModeZ=="tilt"?"none":"flex";
+steerBox.style.position="absolute";pedalBox.style.position="absolute";
+steerBox.style.bottom="22px";pedalBox.style.bottom="22px";
+if(ctrlModeZ=="swap"){
+steerBox.style.left="auto";steerBox.style.right="14px";
+pedalBox.style.right="auto";pedalBox.style.left="14px";
+}else{
+steerBox.style.right="auto";steerBox.style.left="14px";
+pedalBox.style.left="auto";pedalBox.style.right="14px";
+}
+localStorage.setItem("danControls",ctrlModeZ);
+}
+function drawCtrlBtnsZ(){
+let box=document.getElementById("z9ctrls");box.innerHTML="";
+ctrlOptionsZ.forEach(function(opt){
+let b=document.createElement("button");
+let active=ctrlModeZ==opt[0];
+b.innerHTML=opt[1]+`<div style="font-size:13px;opacity:.8;font-weight:700">${opt[2]}</div>`;
+b.style.cssText="padding:13px;border-radius:16px;font-size:19px;font-weight:900;font-family:Arial;color:white;cursor:pointer;border:3px solid "+(active?"#39ff14":"#00cfff")+";background:"+(active?"#14532d":"#0b2239")+";box-shadow:0 0 12px "+(active?"#39ff14":"#00cfff");
+b.onclick=function(){
+ctrlModeZ=opt[0];applyControlsZ();drawCtrlBtnsZ();
+if(ctrlModeZ=="tilt"&&typeof DeviceOrientationEvent!=="undefined"&&DeviceOrientationEvent.requestPermission){
+DeviceOrientationEvent.requestPermission().catch(function(){});
+}
+};
+box.appendChild(b);
+});
+document.getElementById("z9soundbtn").textContent=soundOnZ?"🔊 ENGINE SOUND: ON":"🔇 ENGINE SOUND: OFF";
+}
+// tilt steering
+let tiltZ=0;
+addEventListener("deviceorientation",function(e){
+if(e.gamma!==null)tiltZ=e.gamma;
+});
+setInterval(function(){
+if(ctrlModeZ=="tilt"&&zplay&&Math.abs(tiltZ)>4){
+zx=Math.max(95,Math.min(265,zx+tiltZ*0.55));
+}
+},40);
+
+// real car engine sound
+let soundOnZ=localStorage.getItem("danSound")!=="off";
+let audioZ=null,osc1Z,osc2Z,engineGainZ,engineFilterZ;
+function startEngineZ(){
+if(audioZ||!soundOnZ)return;
+try{
+audioZ=new(window.AudioContext||window.webkitAudioContext)();
+osc1Z=audioZ.createOscillator();osc1Z.type="sawtooth";
+osc2Z=audioZ.createOscillator();osc2Z.type="square";
+engineFilterZ=audioZ.createBiquadFilter();
+engineFilterZ.type="lowpass";engineFilterZ.Q.value=6;
+engineGainZ=audioZ.createGain();engineGainZ.gain.value=0;
+let subZ=audioZ.createOscillator();subZ.type="sine";
+osc1Z.connect(engineFilterZ);osc2Z.connect(engineFilterZ);subZ.connect(engineFilterZ);
+engineFilterZ.connect(engineGainZ);engineGainZ.connect(audioZ.destination);
+osc1Z.start();osc2Z.start();subZ.start();
+osc1Z._sub=subZ;
+}catch(err){}
+}
+addEventListener("pointerdown",function(){
+startEngineZ();
+if(audioZ&&audioZ.state=="suspended")audioZ.resume();
+});
+setInterval(function(){
+if(!audioZ)return;
+let rpm=shownSpeedZ/320;
+let freq=48+rpm*235+(zgas?26:0);
+let t=audioZ.currentTime;
+osc1Z.frequency.setTargetAtTime(freq,t,0.06);
+osc2Z.frequency.setTargetAtTime(freq*1.5+3,t,0.06);
+osc1Z._sub.frequency.setTargetAtTime(freq/2,t,0.06);
+engineFilterZ.frequency.setTargetAtTime(320+rpm*2600,t,0.08);
+engineGainZ.gain.setTargetAtTime(!soundOnZ?0:zplay?(zgas?0.085:0.05):0.018,t,0.1);
+},90);
+// coin ding
+let popupBeforeSoundZ=coinPopupZ;
+coinPopupZ=function(){
+popupBeforeSoundZ();
+if(audioZ&&soundOnZ){
+[1318,1760].forEach(function(f,i){
+let o=audioZ.createOscillator(),g=audioZ.createGain();
+o.type="sine";o.frequency.value=f;
+g.gain.setValueAtTime(0.12,audioZ.currentTime+i*0.07);
+g.gain.exponentialRampToValueAtTime(0.001,audioZ.currentTime+i*0.07+0.22);
+o.connect(g);g.connect(audioZ.destination);
+o.start(audioZ.currentTime+i*0.07);o.stop(audioZ.currentTime+i*0.07+0.25);
+});
+}
+};
+document.getElementById("z9soundbtn").onclick=function(){
+soundOnZ=!soundOnZ;
+localStorage.setItem("danSound",soundOnZ?"on":"off");
+if(soundOnZ)startEngineZ();
+drawCtrlBtnsZ();
+};
+applyControlsZ();
+zdraw();
+</script>
