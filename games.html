@@ -2839,3 +2839,138 @@ e.preventDefault();e.stopPropagation();openR1();
 },400);
 saveR();drawR1();
 </script>
+<script>
+let z9=document.createElement("div");
+z9.style.cssText="display:none;position:fixed;inset:0;background:#1b8a35;z-index:9999;overflow:hidden;font-family:Arial";
+z9.innerHTML=`
+<canvas id="z9c" width="360" height="640" style="position:absolute;inset:0;width:100vw;height:100dvh"></canvas>
+<div style="position:absolute;top:10px;left:50%;transform:translateX(-50%);width:66%;display:flex;justify-content:space-around;background:rgba(20,0,5,.78);border:2px solid #ff3355;border-radius:18px;padding:8px 4px;color:white;font-size:19px;font-weight:900;font-style:italic;box-shadow:0 0 18px #ff1744;z-index:5">
+<span>Score: <b id="z9score" style="color:#ffd600">0</b></span>
+<span>🪙 <b id="z9coins" style="color:#ffd600">0</b></span>
+<span>🏆 <b id="z9best" style="color:#ffd600">0</b></span></div>
+<button id="z9shopbtn" style="position:absolute;top:58px;left:10px;background:linear-gradient(#ffd600,#ff9100);border:3px solid #fff176;padding:10px 14px;border-radius:18px;font-size:20px;font-weight:900;font-style:italic;box-shadow:0 0 16px #ffd600;z-index:6">🛒 SHOP</button>
+<button id="z9close" style="position:absolute;top:10px;right:10px;width:48px;background:rgba(196,0,0,.9);color:white;border:2px solid #ff7a90;padding:8px 0;border-radius:50%;font-size:24px;font-weight:900;z-index:6">⊗</button>
+<div style="position:absolute;left:10px;bottom:18px;display:flex;gap:10px;width:44%;z-index:5">
+<button id="z9left" style="flex:1;background:rgba(0,102,255,.82);color:white;border:3px solid #8be9ff;padding:20px 2px;border-radius:50%;font-size:32px;font-weight:900">⬅</button>
+<button id="z9right" style="flex:1;background:rgba(0,102,255,.82);color:white;border:3px solid #8be9ff;padding:20px 2px;border-radius:50%;font-size:32px;font-weight:900">➡</button></div>
+<div style="position:absolute;right:12px;bottom:18px;display:flex;flex-direction:column;gap:12px;width:28%;z-index:5">
+<button id="z9gas" style="background:rgba(0,179,0,.88);color:white;border:3px solid #8dff57;padding:22px 2px;border-radius:22px;font-size:24px;font-weight:900;font-style:italic">🔥 GAS</button>
+<button id="z9brake" style="background:rgba(196,0,0,.88);color:white;border:3px solid #ff7a90;padding:22px 2px;border-radius:22px;font-size:24px;font-weight:900;font-style:italic">🛑 BRAKE</button></div>
+<div id="z9shop" style="display:none;position:absolute;inset:0;background:radial-gradient(circle at 50% 0%,#4a2c00,#01040f 65%);z-index:20;overflow-y:auto;padding:16px;box-sizing:border-box;text-align:center"></div>`;
+document.body.appendChild(z9);
+let zc=document.getElementById("z9c"),zg=zc.getContext("2d");
+let zx=180,zroad=0,zscore=0,zplay=false,ztimer=null,zspawn=20,zlast=0,zenemies=[];
+let zgas=false,zbrake=false,zleft=false,zright=false;
+let zbest=parseInt(localStorage.getItem("z9best")||"0");
+let zcoins=parseInt(localStorage.getItem("z9coins")||"200");
+let zowned=JSON.parse(localStorage.getItem("z9owned")||'["starter"]');
+let zsel=localStorage.getItem("z9car")||"starter";
+let zcars=[
+["starter","Dan Starter","🚗 City Car",0,"#ff1744",1],
+["supra","Toyota Supra","🏎️ Sports",300,"#ffd600",1.05],
+["bmw","BMW M4","🇩🇪 German Power",600,"#00cfff",1.1],
+["porsche","Porsche 911","🏁 Race Legend",1000,"#f5f5f5",1.15],
+["ferrari","Ferrari F8","🇮🇹 Italian Beast",1800,"#d50000",1.22],
+["lambo","Lamborghini Huracán","🐂 Bull Power",3000,"#39ff14",1.3],
+["bugatti","Bugatti Chiron","👑 King of Speed",5000,"#2979ff",1.42],
+["gold","Gold Bugatti","✨ DAN EDITION",10000,"#ffb300",1.55]];
+function zcar(){return zcars.find(c=>c[0]==zsel)||zcars[0]}
+function zsave(){
+localStorage.setItem("z9best",zbest);localStorage.setItem("z9coins",zcoins);
+localStorage.setItem("z9owned",JSON.stringify(zowned));localStorage.setItem("z9car",zsel);
+document.getElementById("z9score").textContent=Math.floor(zscore/10);
+document.getElementById("z9coins").textContent=zcoins;
+document.getElementById("z9best").textContent=zbest;
+}
+function zdrawcar(x,y,color,enemy){
+zg.save();zg.translate(x,y);if(enemy)zg.rotate(Math.PI);
+zg.fillStyle="#111";[[-30,-34],[22,-34],[-30,24],[22,24]].forEach(w=>zg.fillRect(w[0],w[1],9,20));
+zg.fillStyle=color;zg.beginPath();zg.roundRect(-26,-52,52,104,18);zg.fill();
+zg.fillStyle="rgba(255,255,255,.35)";zg.beginPath();zg.roundRect(-26,-52,18,104,16);zg.fill();
+zg.fillStyle="#102a43";zg.beginPath();zg.roundRect(-19,-24,38,42,12);zg.fill();
+zg.fillStyle="#8be9ff";zg.beginPath();zg.roundRect(-19,-24,38,16,10);zg.fill();
+zg.fillStyle="rgba(0,0,0,.45)";zg.fillRect(-28,38,56,10);
+zg.fillStyle="#fff9c4";zg.beginPath();zg.arc(-16,-46,6,0,7);zg.arc(16,-46,6,0,7);zg.fill();
+zg.fillStyle="#ff1744";zg.fillRect(-21,47,13,5);zg.fillRect(8,47,13,5);
+zg.restore();
+}
+function zdraw(){
+zg.fillStyle="#1b8a35";zg.fillRect(0,0,360,640);
+zg.fillStyle="#14702a";
+for(let i=0;i<10;i++){let y=((i*83+zroad)%700)-40;zg.beginPath();zg.arc(24,y,22,0,7);zg.arc(336,y+35,24,0,7);zg.fill()}
+zg.fillStyle="#333";zg.fillRect(55,0,250,640);
+for(let y=-60;y<640;y+=60){let yy=y+(zroad%60);
+zg.fillStyle="#ff1744";zg.fillRect(55,yy,10,30);zg.fillRect(295,yy,10,30);
+zg.fillStyle="white";zg.fillRect(55,yy+30,10,30);zg.fillRect(295,yy+30,10,30);
+zg.fillRect(136,yy,7,34);zg.fillRect(217,yy,7,34);}
+zenemies.forEach(e=>zdrawcar(e.x,e.y,e.color,true));
+if(zgas){zg.font="34px Arial";zg.textAlign="center";zg.fillText("🔥",zx-14,622);zg.fillText("🔥",zx+14,622)}
+zdrawcar(zx,545,zcar()[4],false);
+zg.font="bold italic 16px Arial";zg.fillStyle="white";zg.textAlign="center";
+zg.shadowColor="black";zg.shadowBlur=6;zg.fillText(zcar()[1],zx,632);zg.shadowBlur=0;zg.textAlign="left";
+}
+function zmove(){
+let speed=(zbrake?3:zgas?13:6+Math.floor(zscore/500))*zcar()[5];
+zroad+=speed;zscore+=speed/2;
+if(zscore-zlast>=50){zlast=zscore;zcoins+=5}
+if(zleft)zx-=6;if(zright)zx+=6;
+zx=Math.max(95,Math.min(265,zx));
+if(--zspawn<=0){zspawn=55+Math.random()*45;
+zenemies.push({x:[95,180,265][Math.floor(Math.random()*3)],y:-70,color:["#2979ff","#ffd600","#aa00ff","#00bfa5"][Math.floor(Math.random()*4)]});}
+zenemies.forEach(e=>e.y+=speed+2);
+zenemies=zenemies.filter(e=>e.y<720);
+for(let e of zenemies){if(Math.abs(e.x-zx)<46&&Math.abs(e.y-545)<92){
+zplay=false;clearInterval(ztimer);zdraw();
+if(Math.floor(zscore/10)>zbest)zbest=Math.floor(zscore/10);
+zsave();try{vibrate(300)}catch(err){}
+alert("💥 CRASH! Score: "+Math.floor(zscore/10)+"\n🪙 Coins: "+zcoins+"\nHold GAS to race again!");return}}
+zsave();zdraw();
+}
+function zstart(){if(zplay)return;zplay=true;clearInterval(ztimer);ztimer=setInterval(zmove,30)}
+function zreset(){zscore=0;zlast=0;zenemies=[];zx=180;zspawn=20;zsave();zdraw()}
+function zhold(id,on,off){let b=document.getElementById(id);
+b.addEventListener("pointerdown",e=>{e.preventDefault();on()});
+["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,off));}
+zhold("z9left",()=>{zleft=true;zstart()},()=>zleft=false);
+zhold("z9right",()=>{zright=true;zstart()},()=>zright=false);
+zhold("z9gas",()=>{zgas=true;if(!zplay){zreset();zstart()}},()=>zgas=false);
+zhold("z9brake",()=>{zbrake=true;zstart()},()=>zbrake=false);
+document.getElementById("z9close").onclick=()=>{zplay=false;clearInterval(ztimer);z9.style.display="none"};
+function zshopdraw(){
+let shop=document.getElementById("z9shop");
+shop.innerHTML=`<div style="font-size:42px;font-weight:900;font-style:italic;color:#ffd600;text-shadow:0 0 16px #ff9100">🛒 CAR SHOP</div>
+<div style="font-size:26px;font-weight:900;color:white;margin:10px 0">🪙 Coins: <span style="color:#ffd600">${zcoins}</span></div>
+<div style="color:#ffe082;font-weight:bold;font-style:italic;margin-bottom:14px">Race to earn more coins!</div>
+<div id="z9cars" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"></div>
+<button id="z9shopclose" style="width:76%;margin:16px auto;background:linear-gradient(#ff3355,#c40000);color:white;border:3px solid #ff7a90;padding:12px;border-radius:22px;font-size:30px;font-weight:900;font-style:italic">⊗ CLOSE SHOP</button>`;
+let grid=shop.querySelector("#z9cars");
+zcars.forEach(function(car){
+let owned=zowned.includes(car[0]),sel=zsel==car[0];
+let card=document.createElement("div");
+card.style.cssText="background:#120a02;border:3px solid "+(sel?"#39ff14":car[4])+";border-radius:20px;padding:12px;box-shadow:0 0 16px "+car[4];
+card.innerHTML=`<div style="font-size:58px;background:radial-gradient(circle,${car[4]},#111 72%);border-radius:16px;padding:8px">🏎️</div>
+<div style="font-size:19px;font-weight:900;font-style:italic;color:white;margin-top:8px">${car[1]}</div>
+<div style="color:#ffe082;font-size:14px;font-weight:bold">${car[2]}</div>
+<div style="color:#8be9ff;font-weight:bold;margin:5px 0">⚡ Speed x${car[5]}</div>
+<button style="width:100%;padding:10px;border-radius:14px;border:2px solid white;font-size:18px;font-weight:900;font-style:italic;color:white;background:${sel?"#00b300":owned?"#0066ff":"linear-gradient(#ffd600,#ff9100)"}">${sel?"✅ SELECTED":owned?"USE THIS CAR":"🪙 "+car[3]}</button>`;
+card.querySelector("button").onclick=function(){
+if(owned)zsel=car[0];
+else if(zcoins>=car[3]){zcoins-=car[3];zowned.push(car[0]);zsel=car[0];alert("🎉 You bought the "+car[1]+"!")}
+else alert("🪙 Not enough coins! You need "+(car[3]-zcoins)+" more. Keep racing!");
+zsave();zshopdraw();zdraw();};
+grid.appendChild(card);});
+shop.querySelector("#z9shopclose").onclick=()=>{shop.style.display="none";zdraw()};
+}
+document.getElementById("z9shopbtn").onclick=()=>{
+zplay=false;clearInterval(ztimer);zshopdraw();
+document.getElementById("z9shop").style.display="block";};
+setTimeout(function(){
+document.querySelectorAll("#grid .card").forEach(function(card){
+if(card.textContent.toLowerCase().includes("dan racing")){
+let clean=card.cloneNode(true);clean.removeAttribute("onclick");card.replaceWith(clean);
+clean.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();
+z9.style.display="block";zreset();
+alert("🏎️ DAN RACING\nHold 🔥 GAS to start!\n⬅ ➡ steer, 🛑 BRAKE to slow down.");},true);
+}});},900);
+zsave();zdraw();
+</script>
