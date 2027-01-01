@@ -3497,3 +3497,82 @@ renZ.render(sceneZ,camZ);
 };
 zdraw();
              </script>
+<script>
+function fixBtnZ(id,on,off){
+let old=document.getElementById(id);
+let btn=old.cloneNode(true);
+old.replaceWith(btn);
+btn.style.touchAction="none";
+btn.style.userSelect="none";
+btn.style.webkitUserSelect="none";
+btn.style.webkitTapHighlightColor="transparent";
+btn.style.zIndex="30";
+let activeId=null;
+function press(e){
+e.preventDefault();e.stopPropagation();
+if(activeId!==null)return;
+activeId=e.pointerId;
+try{btn.setPointerCapture(e.pointerId)}catch(err){}
+btn.style.transform="scale(0.92)";
+btn.style.filter="brightness(1.45)";
+on();
+}
+function release(e){
+if(e.pointerId!==activeId)return;
+activeId=null;
+btn.style.transform="scale(1)";
+btn.style.filter="brightness(1)";
+off();
+}
+btn.addEventListener("pointerdown",press);
+btn.addEventListener("pointerup",release);
+btn.addEventListener("pointercancel",release);
+btn.addEventListener("contextmenu",e=>e.preventDefault());
+return btn;
+}
+// bigger steering buttons
+let leftBtnZ=fixBtnZ("z9left",function(){
+zleft=true;zright=false;
+zx=Math.max(95,zx-20); // instant move on tap
+zstart();zdraw();
+},function(){zleft=false});
+let rightBtnZ=fixBtnZ("z9right",function(){
+zright=true;zleft=false;
+zx=Math.min(265,zx+20);
+zstart();zdraw();
+},function(){zright=false});
+[leftBtnZ,rightBtnZ].forEach(function(b){
+b.style.fontSize="42px";
+b.style.padding="26px 2px";
+b.style.borderWidth="4px";
+b.style.boxShadow="0 0 18px #00cfff";
+});
+leftBtnZ.textContent="⬅";
+rightBtnZ.textContent="➡";
+// GAS and BRAKE get the same multi-touch fix
+fixBtnZ("z9gas",function(){
+zgas=true;if(!zplay){zreset();zstart()}
+},function(){zgas=false});
+fixBtnZ("z9brake",function(){
+zbrake=true;zstart();
+},function(){zbrake=false});
+// drag on the road to steer
+let dragZ=null;
+renZ.domElement.style.touchAction="none";
+renZ.domElement.addEventListener("pointerdown",function(e){
+dragZ=e.pointerId;
+zx=Math.max(95,Math.min(265,e.clientX/innerWidth*360));
+zstart();zdraw();
+});
+renZ.domElement.addEventListener("pointermove",function(e){
+if(e.pointerId!==dragZ)return;
+zx=Math.max(95,Math.min(265,e.clientX/innerWidth*360));
+zdraw();
+});
+["pointerup","pointercancel"].forEach(function(ev){
+renZ.domElement.addEventListener(ev,function(e){
+if(e.pointerId===dragZ)dragZ=null;
+});
+});
+zdraw();
+</script>
