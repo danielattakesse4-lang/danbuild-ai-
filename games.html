@@ -3893,4 +3893,98 @@ sceneZ.add(bush);treesZ.push(bush);
 }
 zdraw();
   </script>
-  
+  <script>
+// speedometer top right, under the X
+speedoZ.style.left="auto";
+speedoZ.style.right="10px";
+speedoZ.style.top="72px";
+speedoZ.style.bottom="auto";
+speedoZ.style.transform="none";
+speedoZ.style.width="96px";
+speedoZ.style.height="96px";
+
+// collectible 3D coins
+let coinPoolZ=[];
+let coinGoldZ=new THREE.MeshStandardMaterial({
+color:0xffc400,roughness:0.18,metalness:0.95,
+emissive:0x8a5a00,emissiveIntensity:0.45,envMapIntensity:1.8});
+let coinFaceZ=document.createElement("canvas");
+coinFaceZ.width=coinFaceZ.height=128;
+let cfgZ=coinFaceZ.getContext("2d");
+cfgZ.fillStyle="#ffd600";cfgZ.beginPath();cfgZ.arc(64,64,62,0,7);cfgZ.fill();
+cfgZ.strokeStyle="#b8860b";cfgZ.lineWidth=7;
+cfgZ.beginPath();cfgZ.arc(64,64,50,0,7);cfgZ.stroke();
+cfgZ.fillStyle="#b8860b";cfgZ.font="900 62px Arial";cfgZ.textAlign="center";
+cfgZ.fillText("★",64,86);
+let coinTexZ=new THREE.CanvasTexture(coinFaceZ);
+function makeCoinZ(){
+let coin=new THREE.Group();
+let disc=new THREE.Mesh(new THREE.CylinderGeometry(0.56,0.56,0.13,28),coinGoldZ);
+disc.rotation.x=Math.PI/2;disc.castShadow=true;coin.add(disc);
+[-0.075,0.075].forEach(function(off){
+let face=new THREE.Mesh(new THREE.CircleGeometry(0.54,28),
+new THREE.MeshStandardMaterial({map:coinTexZ,roughness:0.25,metalness:0.7,emissive:0x664d00,emissiveIntensity:0.35}));
+face.position.z=off;
+if(off<0)face.rotation.y=Math.PI;
+coin.add(face);
+});
+let glow=new THREE.PointLight(0xffd600,0.55,4.5);
+coin.add(glow);
+return coin;
+}
+let lanesZ=[-3.1,0,3.1];
+for(let row=0;row<7;row++){
+let lane=lanesZ[Math.floor(Math.random()*3)];
+for(let i=0;i<4;i++){
+let coin=makeCoinZ();
+coin.position.set(lane,0.95,-26-row*21-i*3.2);
+sceneZ.add(coin);coinPoolZ.push(coin);
+}
+}
+// +5 popup
+function coinPopupZ(){
+let pop=document.createElement("div");
+pop.textContent="🪙 +5";
+pop.style.cssText="position:absolute;left:50%;top:38%;transform:translate(-50%,0);font-size:34px;font-weight:900;font-style:italic;color:#ffd600;text-shadow:0 0 12px #ff9100,0 2px 3px black;z-index:40;pointer-events:none;font-family:Arial;transition:all .8s ease-out";
+z9.appendChild(pop);
+requestAnimationFrame(function(){
+pop.style.top="29%";pop.style.opacity="0";pop.style.transform="translate(-50%,0) scale(1.35)";
+});
+setTimeout(()=>pop.remove(),850);
+let counter=document.getElementById("z9coins");
+counter.style.transition="transform .15s";
+counter.style.transform="scale(1.45)";
+setTimeout(()=>counter.style.transform="scale(1)",160);
+}
+let lastRoadZ=zroad;
+let drawBeforeCoinsZ=zdraw;
+zdraw=function(){
+drawBeforeCoinsZ();
+let movedZ=Math.max(0,(zroad-lastRoadZ)*0.2);
+lastRoadZ=zroad;
+let px=(zx-180)/85*3.1;
+coinPoolZ.forEach(function(coin){
+if(zplay)coin.position.z+=movedZ;
+coin.rotation.y+=0.09;
+coin.position.y=0.95+Math.sin(zroad*0.12+coin.position.z)*0.09;
+// magnet pull when close
+if(zplay&&coin.position.z>-7&&coin.position.z<1&&Math.abs(coin.position.x-px)<2.1){
+coin.position.x+=(px-coin.position.x)*0.16;
+}
+// collect
+if(zplay&&coin.position.z>-0.6&&coin.position.z<1.6&&Math.abs(coin.position.x-px)<1.25){
+zcoins+=5;zsave();coinPopupZ();
+try{vibrate(35)}catch(err){}
+coin.position.z-=168;
+coin.position.x=lanesZ[Math.floor(Math.random()*3)];
+}
+// missed coin respawns far ahead
+if(coin.position.z>9){
+coin.position.z-=168;
+coin.position.x=lanesZ[Math.floor(Math.random()*3)];
+}
+});
+renZ.render(sceneZ,camZ);
+};
+zdraw();
+  </script>
