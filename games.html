@@ -4302,3 +4302,80 @@ drawBeforeWeatherZ();
 setWeatherZ("sunny");
 zdraw();
 </script>
+<script>
+// fair crash: only lose on a real hit
+let realHitZ=false;
+let crashedZ=false;
+let crashStartZ=Date.now();
+// block any old game-over that fires without a real hit
+Object.keys(window).forEach(function(name){
+if(/lose|crash|gameover|gameOver|die|wasted/i.test(name)&&typeof window[name]=="function"){
+let original=window[name];
+window[name]=function(){
+if(realHitZ)return original.apply(this,arguments);
+console.log("Blocked unfair game over:",name);
+};
+}
+});
+// crash screen
+let crashScreenZ=document.createElement("div");
+crashScreenZ.style.cssText="position:absolute;inset:0;background:rgba(40,0,0,.72);z-index:80;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:Arial;text-align:center;padding:20px;box-sizing:border-box";
+crashScreenZ.innerHTML=`
+<div style="font-size:58px">💥🚗</div>
+<div style="font-size:44px;font-weight:900;font-style:italic;color:#ff1744;text-shadow:0 0 20px #ff1744">CRASH!</div>
+<div id="z9crashscore" style="color:white;font-size:22px;font-weight:900"></div>
+<button id="z9again" style="padding:17px 44px;border-radius:18px;border:3px solid #39ff14;background:#14532d;color:white;font-size:23px;font-weight:900;font-family:Arial;box-shadow:0 0 18px #39ff14;cursor:pointer">▶ RACE AGAIN</button>`;
+z9.appendChild(crashScreenZ);
+document.getElementById("z9again").onclick=function(){
+crashScreenZ.style.display="none";
+crashedZ=false;realHitZ=false;crashStartZ=Date.now();
+playerZ.rotation.set(0,0,0);
+zreset();zstart();
+};
+function doCrashZ(enemy){
+crashedZ=true;realHitZ=true;
+zplay=false;zgas=false;zbrake=false;
+try{vibrate([120,60,180])}catch(err){}
+// spin and shake the car
+let spin=0;
+let spinTimer=setInterval(function(){
+spin+=0.35;
+playerZ.rotation.y=Math.sin(spin)*0.9;
+playerZ.position.x+=(Math.random()-0.5)*0.14;
+camZ.position.x+=(Math.random()-0.5)*0.2;
+zdraw();
+if(spin>4.2){
+clearInterval(spinTimer);
+document.getElementById("z9crashscore").textContent=
+"Score: "+zscore+"   🏆 Best: "+zbest;
+crashScreenZ.style.display="flex";
+}
+},45);
+}
+// check for a REAL touch every frame
+setInterval(function(){
+if(!zplay||crashedZ)return;
+if(Date.now()-crashStartZ<1500)return; // safe at race start
+zenemies.forEach(function(e){
+let sameLane=Math.abs(e.x-zx)<56;
+let touching=e.y>618&&e.y<722; // enemy z is at your car
+if(sameLane&&touching){
+doCrashZ(e);
+}else if(!e.passedZ&&e.y>722){
+e.passedZ=true;
+if(Math.abs(e.x-zx)<118){ // near miss bonus
+zscore+=10;
+let pop=document.createElement("div");
+pop.textContent="😱 NEAR MISS +10";
+pop.style.cssText="position:absolute;left:50%;top:34%;transform:translateX(-50%);font-size:27px;font-weight:900;font-style:italic;color:#39ff14;text-shadow:0 0 12px #39ff14,0 2px 3px black;z-index:40;pointer-events:none;font-family:Arial;transition:all .9s";
+z9.appendChild(pop);
+requestAnimationFrame(()=>{pop.style.top="26%";pop.style.opacity="0"});
+setTimeout(()=>pop.remove(),950);
+}
+}
+if(e.y<0)e.passedZ=false;
+});
+},40);
+zdraw();
+         </script>
+         
