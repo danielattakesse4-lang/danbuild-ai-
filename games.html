@@ -3576,3 +3576,134 @@ if(e.pointerId===dragZ)dragZ=null;
 });
 zdraw();
 </script>
+<script>
+// brick and roof textures
+function patternTexZ(draw){
+let c=document.createElement("canvas");c.width=c.height=256;
+draw(c.getContext("2d"));
+let tex=new THREE.CanvasTexture(c);
+tex.wrapS=tex.wrapT=THREE.RepeatWrapping;return tex;
+}
+let brickZ=patternTexZ(function(g){
+g.fillStyle="#b5654a";g.fillRect(0,0,256,256);
+g.strokeStyle="rgba(255,235,220,.65)";g.lineWidth=3;
+for(let y=0;y<=256;y+=32){g.beginPath();g.moveTo(0,y);g.lineTo(256,y);g.stroke();
+for(let x=(y/32%2)*32;x<=256;x+=64){g.beginPath();g.moveTo(x,y);g.lineTo(x,y+32);g.stroke();}}
+});
+let roofTexZ=patternTexZ(function(g){
+g.fillStyle="#7a2e22";g.fillRect(0,0,256,256);
+g.strokeStyle="rgba(0,0,0,.4)";g.lineWidth=4;
+for(let y=0;y<=256;y+=28){g.beginPath();g.moveTo(0,y);g.lineTo(256,y);g.stroke();}
+for(let x=0;x<=256;x+=36){g.beginPath();g.moveTo(x,0);g.lineTo(x,256);g.stroke();}
+});
+function houseZ(side,zPos,index){
+let house=new THREE.Group();
+let wallColors=[0xfff3e0,0xffe0b2,0xd7ecff,0xffd6d6,0xe6ffd6,0xffffff];
+let roofColors=[0xb03a2e,0x5d4037,0x37474f,0x7b1fa2,0x1565c0,0x2e7d32];
+let wallMat=index%3==0?
+new THREE.MeshStandardMaterial({map:brickZ,roughness:0.85}):
+matZ(wallColors[index%wallColors.length],0.8);
+let w=4.6+Math.random()*1.6,h=2.7+Math.random()*1.1,d=4.2+Math.random()*1.2;
+// walls
+let walls=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMat);
+walls.position.y=h/2;walls.castShadow=true;walls.receiveShadow=true;house.add(walls);
+// pitched roof
+let roofMat=new THREE.MeshStandardMaterial({color:roofColors[index%roofColors.length],map:roofTexZ,roughness:0.75});
+let roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*0.78,1.9,4),roofMat);
+roof.rotation.y=Math.PI/4;roof.scale.set(w/Math.max(w,d),1,d/Math.max(w,d));
+roof.position.y=h+0.95;roof.castShadow=true;house.add(roof);
+// chimney with smoke
+boxZ(house,0.55,1.3,0.55,w*0.26,h+1.55,0,0x8d6e63,0.9);
+for(let i=0;i<3;i++){
+let smoke=new THREE.Mesh(new THREE.SphereGeometry(0.28+i*0.14,10,8),
+new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:0.55-i*0.13,roughness:1}));
+smoke.position.set(w*0.26+i*0.22,h+2.45+i*0.5,0);house.add(smoke);
+}
+// door facing the road
+let faceX=side<0?w/2+0.04:-w/2-0.04;
+let door=boxZ(house,0.08,1.7,0.95,faceX,0.85,0,0x5d4037,0.7);
+let knob=new THREE.Mesh(new THREE.SphereGeometry(0.07,10,8),matZ(0xffd600,0.25,0.9));
+knob.position.set(faceX+(side<0?0.08:-0.08),0.85,0.3);house.add(knob);
+// glowing windows with frames
+[-d*0.3,d*0.3].forEach(function(zo){
+boxZ(house,0.07,1.05,1.05,faceX,h*0.62,zo,0xffffff,0.5);
+let win=boxZ(house,0.09,0.88,0.88,faceX,h*0.62,zo,0xb3e5fc,0.1,0.4);
+win.material.emissive=new THREE.Color(0xffd54f);
+win.material.emissiveIntensity=0.35;
+boxZ(house,0.1,0.88,0.07,faceX,h*0.62,zo,0xffffff,0.5);
+boxZ(house,0.1,0.07,0.88,faceX,h*0.62,zo,0xffffff,0.5);
+});
+// upstairs window
+if(h>3.2){
+let win2=boxZ(house,0.09,0.8,0.8,faceX,h-0.65,0,0xb3e5fc,0.1,0.4);
+win2.material.emissive=new THREE.Color(0xffd54f);win2.material.emissiveIntensity=0.3;
+}
+// garage and driveway
+boxZ(house,w*0.62,1.9,d*0.72,0,0.95,side>0?d*0.82:-d*0.82,0xeceff1,0.85);
+let gDoor=boxZ(house,0.08,1.45,1.9,faceX*0.72,0.75,side>0?d*0.82:-d*0.82,0x90a4ae,0.5,0.4);
+let drive=new THREE.Mesh(new THREE.PlaneGeometry(7,2.4),matZ(0x9e9e9e,0.95));
+drive.rotation.x=-Math.PI/2;
+drive.position.set(side<0?w/2+3.4:-w/2-3.4,0.03,side>0?d*0.82:-d*0.82);
+drive.receiveShadow=true;house.add(drive);
+// garden hedge and flowers
+boxZ(house,0.5,0.55,d,side<0?w/2+0.7:-w/2-0.7,0.28,0,0x1b7a2e,0.95);
+let flowerColors=[0xff1744,0xffd600,0xff6ec7,0xffffff,0xaa00ff];
+for(let i=0;i<10;i++){
+let flower=new THREE.Mesh(new THREE.SphereGeometry(0.13,8,8),
+matZ(flowerColors[i%flowerColors.length],0.6));
+flower.position.set(side<0?w/2+0.7:-w/2-0.7,0.62,-d/2+Math.random()*d);
+house.add(flower);
+}
+// mailbox
+boxZ(house,0.09,0.85,0.09,side<0?w/2+1.5:-w/2-1.5,0.42,d*0.42,0x5d4037);
+boxZ(house,0.55,0.34,0.4,side<0?w/2+1.5:-w/2-1.5,0.98,d*0.42,0x1565c0,0.5,0.3);
+house.position.set(side*(14.5+Math.random()*3.5),0,zPos);
+sceneZ.add(house);treesZ.push(house);
+}
+for(let i=0;i<30;i++){
+houseZ(i%2?1:-1,-i*8.5-Math.random()*3,i);
+}
+// billboards
+function billboardZ(side,zPos,text,bg,fg){
+let c=document.createElement("canvas");c.width=512;c.height=192;
+let g=c.getContext("2d");
+g.fillStyle=bg;g.fillRect(0,0,512,192);
+g.strokeStyle=fg;g.lineWidth=14;g.strokeRect(10,10,492,172);
+g.fillStyle=fg;g.font="900 italic 64px Arial";g.textAlign="center";
+g.fillText(text,256,118);
+let board=new THREE.Group();
+[-1.7,1.7].forEach(x=>{
+let post=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,3.6,8),matZ(0x607d8b,0.5,0.6));
+post.position.set(x,1.8,0);post.castShadow=true;board.add(post);});
+let sign=new THREE.Mesh(new THREE.BoxGeometry(5.6,2.1,0.16),
+new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(c),roughness:0.5}));
+sign.position.y=4.4;sign.castShadow=true;board.add(sign);
+board.position.set(side*10.5,0,zPos);
+board.rotation.y=side<0?0.5:-0.5;
+sceneZ.add(board);treesZ.push(board);
+}
+billboardZ(-1,-34,"🏎️ DAN RACING","#c40000","#ffd600");
+billboardZ(1,-78,"🔥 FULL GAS!","#111111","#39ff14");
+billboardZ(-1,-122,"🪙 GET COINS","#ff9100","#ffffff");
+billboardZ(1,-166,"🏆 BEAT 135","#1565c0","#ffffff");
+billboardZ(-1,-210,"🚗 CAR SHOP","#4a148c","#ffd600");
+// distant city skyline
+for(let i=0;i<26;i++){
+let bh=7+Math.random()*17;
+let building=boxZ(sceneZ,4+Math.random()*4,bh,4,
+-85+i*7,bh/2,-128-Math.random()*14,
+[0x90a4ae,0x78909c,0xb0bec5,0x607d8b][i%4],0.85);
+building.castShadow=false;
+for(let wy=2;wy<bh-1;wy+=2.2){
+if(Math.random()<0.6){
+let win=boxZ(sceneZ,0.7,0.9,0.08,building.position.x-1+Math.random()*2,wy,building.position.z+2.05,0xfff59d,0.3);
+win.material.emissive=new THREE.Color(0xffd54f);win.material.emissiveIntensity=0.55;
+win.castShadow=false;
+}}
+}
+// warmer sunlight and softer fog for depth
+sunZ.color.set(0xfff2d9);
+sceneZ.fog.color.set(0xa8dcff);
+sceneZ.fog.near=42;sceneZ.fog.far=135;
+zdraw();
+                                                 </script>
