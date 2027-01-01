@@ -2476,3 +2476,38 @@ gD.fillText("🪽 FLYING! "+Math.ceil((flyUntilD-now)/1000),260,44);
 gD.textAlign="left";
 },20);
             </script> 
+<script>
+jumpD1=function(){
+let now=Date.now();
+
+if(!playingD){
+playingD=true;
+timerD=setInterval(moveD1,20);
+try{beep(700)}catch(e){}
+}
+
+if(now-lastTapD>650){
+tapStartD=now;
+tapCountD=0;
+}
+lastTapD=now;
+tapCountD++;
+
+if(now-tapStartD>=2000&&tapCountD>=5&&now>flyUntilD){
+flyUntilD=now+10000;
+tapStartD=now;
+tapCountD=0;
+try{beep(1500);vibrate(300)}catch(e){}
+}
+
+if(now<flyUntilD){
+velD=-4;
+}else if(dinoY>=272){
+velD=-15;
+try{beep(950);vibrate(40)}catch(e){}
+}
+};
+document.getElementById("d1jump").onclick=function(){jumpD1()};
+cD.onclick=function(){jumpD1()};
+    </script>
+    
