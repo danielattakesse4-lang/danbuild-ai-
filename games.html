@@ -4167,3 +4167,138 @@ drawCtrlBtnsZ();
 applyControlsZ();
 zdraw();
 </script>
+<script>
+// gear ONLY in the menu (shop), top right corner
+gearZ.style.top="12px";gearZ.style.right="12px";
+gearZ.style.display="none";
+setInterval(function(){
+let shopOpen=false;
+document.querySelectorAll("div").forEach(function(d){
+if(d.children.length&&d.textContent.includes("CAR SHOP")&&d.offsetParent!==null&&d.getBoundingClientRect().height>300)shopOpen=true;
+});
+gearZ.style.display=shopOpen?"block":"none";
+speedoZ.style.display=shopOpen?"none":"block";
+},200);
+
+// weather label
+let weatherLabelZ=document.createElement("div");
+weatherLabelZ.style.cssText="position:absolute;left:50%;top:112px;transform:translateX(-50%);font-size:26px;font-weight:900;font-style:italic;color:white;text-shadow:0 0 12px #00cfff,0 2px 3px black;z-index:35;pointer-events:none;font-family:Arial;opacity:0;transition:opacity .6s;white-space:nowrap";
+z9.appendChild(weatherLabelZ);
+function showWeatherZ(text){
+weatherLabelZ.textContent=text;weatherLabelZ.style.opacity="1";
+setTimeout(()=>weatherLabelZ.style.opacity="0",2600);
+}
+// rain streaks
+let rainCountZ=420;
+let rainPosZ=new Float32Array(rainCountZ*6);
+for(let i=0;i<rainCountZ;i++){
+let x=(Math.random()-0.5)*38,y=Math.random()*20,z=-Math.random()*70+8;
+rainPosZ.set([x,y,z,x+0.06,y-0.85,z],i*6);
+}
+let rainGeoZ=new THREE.BufferGeometry();
+rainGeoZ.setAttribute("position",new THREE.BufferAttribute(rainPosZ,3));
+let rainZ=new THREE.LineSegments(rainGeoZ,
+new THREE.LineBasicMaterial({color:0xbfe6ff,transparent:true,opacity:0.55}));
+rainZ.visible=false;sceneZ.add(rainZ);
+// snowflakes
+let snowCountZ=650;
+let snowPosZ=new Float32Array(snowCountZ*3);
+for(let i=0;i<snowCountZ;i++){
+snowPosZ.set([(Math.random()-0.5)*42,Math.random()*20,-Math.random()*75+8],i*3);
+}
+let snowGeoZ=new THREE.BufferGeometry();
+snowGeoZ.setAttribute("position",new THREE.BufferAttribute(snowPosZ,3));
+let snowZ=new THREE.Points(snowGeoZ,
+new THREE.PointsMaterial({color:0xffffff,size:0.22,transparent:true,opacity:0.95}));
+snowZ.visible=false;sceneZ.add(snowZ);
+
+let weathersZ=["sunny","rain","sunset","snow"];
+let weatherIndexZ=0,weatherZ="sunny";
+function setWeatherZ(name){
+weatherZ=name;
+rainZ.visible=name=="rain";
+snowZ.visible=name=="snow";
+if(name=="sunny"){
+sunZ.color.set(0xfff2d9);sunZ.intensity=1.45;sunZ.position.set(18,30,12);
+sceneZ.fog.color.set(0xa8dcff);sceneZ.fog.near=65;sceneZ.fog.far=190;
+roadZ.material.roughness=0.32;groundZ.material.color.set(0xffffff);
+renZ.toneMappingExposure=1.15;showWeatherZ("☀️ SUNNY DAY");
+}
+if(name=="rain"){
+sunZ.color.set(0xcfd8dc);sunZ.intensity=0.75;
+sceneZ.fog.color.set(0x8fa8b8);sceneZ.fog.near=26;sceneZ.fog.far=105;
+roadZ.material.roughness=0.08;groundZ.material.color.set(0x9db8a4);
+renZ.toneMappingExposure=0.95;showWeatherZ("🌧️ RAIN! Slippery road");
+}
+if(name=="sunset"){
+sunZ.color.set(0xff8f3d);sunZ.intensity=1.25;sunZ.position.set(-26,9,-30);
+sceneZ.fog.color.set(0xffb27d);sceneZ.fog.near=40;sceneZ.fog.far=155;
+roadZ.material.roughness=0.18;groundZ.material.color.set(0xffd9b0);
+renZ.toneMappingExposure=1.1;showWeatherZ("🌇 SUNSET");
+}
+if(name=="snow"){
+sunZ.color.set(0xeaf6ff);sunZ.intensity=1.05;
+sceneZ.fog.color.set(0xe8f4ff);sceneZ.fog.near=30;sceneZ.fog.far=120;
+roadZ.material.roughness=0.55;groundZ.material.color.set(0xeaf6ff);
+renZ.toneMappingExposure=1.05;showWeatherZ("❄️ SNOW!");
+}
+}
+setInterval(function(){
+if(!zplay)return;
+weatherIndexZ=(weatherIndexZ+1)%weathersZ.length;
+setWeatherZ(weathersZ[weatherIndexZ]);
+},42000);
+
+// red and white rumble strips rushing past
+for(let i=0;i<44;i++){
+[-5.35,5.35].forEach(function(x){
+let strip=boxZ(sceneZ,0.55,0.07,2.1,x,0.035,-i*4,
+i%2?0xffffff:0xd50000,0.7);
+strip.castShadow=false;treesZ.push(strip);
+});
+}
+renZ.setPixelRatio(Math.min(devicePixelRatio,1.45));
+renZ.setSize(innerWidth,innerHeight);
+
+// traffic drives, changes lanes, bright colors + weather animation
+let trafficColorsZ=[0xff1744,0x2979ff,0xffd600,0x00c853,0xaa00ff,0xff6d00,0x00b0ff,0xff4081];
+let drawBeforeWeatherZ=zdraw;
+zdraw=function(){
+if(zplay){
+zenemies.forEach(function(e,i){
+e.color=trafficColorsZ[i%trafficColorsZ.length];
+// traffic drives forward too, you catch up faster with GAS
+e.y+=zgas?1.7:0.55;
+if(e.laneTarget==null)e.laneTarget=e.x;
+if(Math.random()<0.004&&e.y>-40&&e.y<420){
+e.laneTarget=[95,180,265][Math.floor(Math.random()*3)];
+}
+e.x+=(e.laneTarget-e.x)*0.03;
+});
+}
+if(weatherZ=="rain"){
+let p=rainGeoZ.attributes.position.array;
+for(let i=0;i<rainCountZ;i++){
+let o=i*6;
+p[o+1]-=1.05;p[o+4]-=1.05;
+p[o+2]+=zplay?0.55:0;p[o+5]+=zplay?0.55:0;
+if(p[o+1]<0){p[o+1]=19;p[o+4]=18.15;p[o+2]=-Math.random()*70+8;p[o+5]=p[o+2];}
+}
+rainGeoZ.attributes.position.needsUpdate=true;
+}
+if(weatherZ=="snow"){
+let p=snowGeoZ.attributes.position.array;
+for(let i=0;i<snowCountZ;i++){
+let o=i*3;
+p[o+1]-=0.055;p[o]+=Math.sin(zroad*0.05+i)*0.02;
+p[o+2]+=zplay?0.28:0;
+if(p[o+1]<0){p[o+1]=19;p[o+2]=-Math.random()*75+8;}
+if(p[o+2]>9)p[o+2]-=82;
+}
+snowGeoZ.attributes.position.needsUpdate=true;
+}
+drawBeforeWeatherZ();
+};
+setWeatherZ("sunny");
+zdraw();
+</script>
