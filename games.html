@@ -3179,4 +3179,152 @@ zg.shadowBlur=0;zg.textAlign="left";
 };
 zdraw();
   </script>
-  
+ <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+zc.style.display="none";
+let sceneZ=new THREE.Scene();
+sceneZ.background=new THREE.Color(0x35a7ff);
+sceneZ.fog=new THREE.Fog(0x9fd9ff,35,115);
+let camZ=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.1,300);
+camZ.position.set(0,3.1,7.5);
+let renZ=new THREE.WebGLRenderer({antialias:true});
+renZ.setSize(innerWidth,innerHeight);
+renZ.setPixelRatio(Math.min(devicePixelRatio,2));
+renZ.shadowMap.enabled=true;
+renZ.domElement.style.cssText="position:absolute;inset:0;z-index:1";
+z9.appendChild(renZ.domElement);
+sceneZ.add(new THREE.HemisphereLight(0xcfefff,0x2e7d32,0.95));
+let sunZ=new THREE.DirectionalLight(0xffffff,1.25);
+sunZ.position.set(-18,30,12);sunZ.castShadow=true;
+sunZ.shadow.mapSize.set(2048,2048);
+sunZ.shadow.camera.left=-25;sunZ.shadow.camera.right=25;
+sunZ.shadow.camera.top=25;sunZ.shadow.camera.bottom=-25;
+sceneZ.add(sunZ);
+function matZ(c,r,m){return new THREE.MeshStandardMaterial({color:c,roughness:r==null?0.55:r,metalness:m||0})}
+function boxZ(parent,w,h,d,x,y,z,color,r,m){
+let mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),matZ(color,r,m));
+mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;
+parent.add(mesh);return mesh;
+}
+// ground and road
+let groundZ=new THREE.Mesh(new THREE.PlaneGeometry(300,260),matZ(0x2e9e44,1));
+groundZ.rotation.x=-Math.PI/2;groundZ.position.z=-90;groundZ.receiveShadow=true;sceneZ.add(groundZ);
+let roadZ=new THREE.Mesh(new THREE.PlaneGeometry(9.6,260),matZ(0x2b2b30,0.9));
+roadZ.rotation.x=-Math.PI/2;roadZ.position.set(0,0.02,-90);roadZ.receiveShadow=true;sceneZ.add(roadZ);
+// moving lane lines and red-white edges
+let linesZ=[];
+for(let i=0;i<42;i++){
+[-1.6,1.6].forEach(function(x){
+let line=new THREE.Mesh(new THREE.PlaneGeometry(0.18,2.2),matZ(0xffffff,0.4));
+line.rotation.x=-Math.PI/2;line.position.set(x,0.045,-i*4);sceneZ.add(line);linesZ.push(line);});
+[-4.65,4.65].forEach(function(x){
+let edge=new THREE.Mesh(new THREE.PlaneGeometry(0.42,2),matZ(i%2?0xffffff:0xff1744,0.4));
+edge.rotation.x=-Math.PI/2;edge.position.set(x,0.045,-i*4);sceneZ.add(edge);linesZ.push(edge);});
+}
+// guardrails
+[-5.6,5.6].forEach(function(x){
+let rail=boxZ(sceneZ,0.12,0.28,240,x,0.75,-90,0xd7dee6,0.25,0.8);
+rail.castShadow=false;
+for(let i=0;i<40;i++)boxZ(sceneZ,0.16,0.8,0.16,x,0.4,-i*6,0x78909c,0.5,0.5);
+});
+// trees and rocks
+let treesZ=[];
+for(let i=0;i<56;i++){
+let side=i%2?1:-1;
+let tree=new THREE.Group();
+let trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.2,1.4,7),matZ(0x5d4037,1));
+trunk.position.y=0.7;trunk.castShadow=true;tree.add(trunk);
+[[0,2.1,0,1.15,0x176b28],[-0.55,1.65,0.2,0.8,0x2eaa44],[0.5,1.8,-0.15,0.85,0x35b84c]].forEach(function(p){
+let leaf=new THREE.Mesh(new THREE.SphereGeometry(p[3],12,10),matZ(p[4],0.9));
+leaf.position.set(p[0],p[1],p[2]);leaf.castShadow=true;tree.add(leaf);});
+tree.position.set(side*(8+Math.random()*9),0,-i*4.5-Math.random()*3);
+let s=0.9+Math.random()*1.1;tree.scale.set(s,s,s);
+sceneZ.add(tree);treesZ.push(tree);
+if(i%4==0){
+let rock=new THREE.Mesh(new THREE.DodecahedronGeometry(0.55+Math.random()*0.6),matZ(0x8d99a6,1));
+rock.position.set(side*6.8,0.35,-i*4.5-2);rock.castShadow=true;sceneZ.add(rock);treesZ.push(rock);}
+}
+// mountains with snow
+[[-38,-118,30,34],[0,-132,42,46],[40,-118,32,36],[-72,-105,26,27],[74,-105,27,29]].forEach(function(m){
+let mount=new THREE.Mesh(new THREE.ConeGeometry(m[2],m[3],6),matZ(0x607d9b,1));
+mount.position.set(m[0],m[3]/2-1,m[1]);sceneZ.add(mount);
+let snow=new THREE.Mesh(new THREE.ConeGeometry(m[2]*0.34,m[3]*0.34,6),matZ(0xffffff,0.7));
+snow.position.set(m[0],m[3]-1-m[3]*0.17,m[1]);sceneZ.add(snow);
+});
+// clouds
+for(let i=0;i<9;i++){
+let cloud=new THREE.Group();
+[[0,0,0,2.2],[2.2,-0.3,0,1.6],[-2.2,-0.3,0,1.5]].forEach(function(p){
+let puff=new THREE.Mesh(new THREE.SphereGeometry(p[3],12,10),matZ(0xffffff,1));
+puff.position.set(p[0],p[1],p[2]);puff.scale.y=0.55;cloud.add(puff);});
+cloud.position.set(-45+i*12,17+Math.random()*7,-80-Math.random()*35);
+sceneZ.add(cloud);
+}
+function makeCarZ(color){
+let car=new THREE.Group();
+let paint=new THREE.MeshStandardMaterial({color:color,roughness:0.22,metalness:0.55});
+let body=new THREE.Mesh(new THREE.BoxGeometry(2.15,0.62,4.4),paint);
+body.position.y=0.62;body.castShadow=true;car.add(body);
+let nose=new THREE.Mesh(new THREE.BoxGeometry(1.95,0.42,1.1),paint);
+nose.position.set(0,0.5,-2.45);nose.castShadow=true;car.add(nose);
+let cabin=new THREE.Mesh(new THREE.BoxGeometry(1.65,0.62,2.15),
+new THREE.MeshStandardMaterial({color:0x0d2137,roughness:0.08,metalness:0.7}));
+cabin.position.set(0,1.18,0.25);cabin.castShadow=true;car.add(cabin);
+let roof=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.14,1.7),paint);
+roof.position.set(0,1.53,0.3);roof.castShadow=true;car.add(roof);
+boxZ(car,0.12,0.5,0.12,-0.82,1.18,2.05,0x111111);
+boxZ(car,0.12,0.5,0.12,0.82,1.18,2.05,0x111111);
+boxZ(car,2.5,0.13,0.55,0,1.48,2.12,0x101216,0.35,0.4);
+let light=boxZ(car,1.95,0.17,0.08,0,0.82,2.23,0xff1744,0.2);
+light.material.emissive=new THREE.Color(0xff1744);light.material.emissiveIntensity=1.6;
+boxZ(car,0.72,0.34,0.06,0,0.48,2.23,0xffffff,0.4);
+[-0.72,-0.48,0.48,0.72].forEach(function(x){
+let pipe=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,0.28,12),matZ(0xb0bec5,0.25,0.9));
+pipe.rotation.x=Math.PI/2;pipe.position.set(x,0.28,2.28);car.add(pipe);});
+[[-1.02,-1.55],[1.02,-1.55],[-1.02,1.55],[1.02,1.55]].forEach(function(p){
+let wheel=new THREE.Mesh(new THREE.CylinderGeometry(0.43,0.43,0.34,20),matZ(0x0a0a0a,0.9));
+wheel.rotation.z=Math.PI/2;wheel.position.set(p[0],0.43,p[1]);wheel.castShadow=true;car.add(wheel);
+let hub=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.37,12),matZ(0xcfd8dc,0.25,0.9));
+hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);car.add(hub);});
+car.userData.paint=paint;
+return car;
+}
+let playerZ=makeCarZ(zcar()[4]);sceneZ.add(playerZ);
+let enemyPoolZ=[];
+for(let i=0;i<8;i++){let e=makeCarZ(0x2979ff);e.visible=false;sceneZ.add(e);enemyPoolZ.push(e)}
+let flameZ=new THREE.PointLight(0xff9100,0,9);
+flameZ.position.set(0,0.5,3);sceneZ.add(flameZ);
+zdraw=function(){
+let px=(zx-180)/85*3.1;
+playerZ.position.set(px,0,0);
+playerZ.rotation.z=(zleft?0.035:zright?-0.035:0);
+playerZ.rotation.y=(zleft?0.09:zright?-0.09:0);
+playerZ.userData.paint.color.set(zcar()[4]);
+camZ.position.x=px*0.62;
+camZ.position.y=zgas?2.75:3.1;
+camZ.lookAt(px*0.82,1.05,-14);
+flameZ.intensity=zgas?2.4:0;
+flameZ.position.x=px;
+let offset=(zroad*0.11)%4;
+linesZ.forEach(function(line,i){line.position.z=4-((Math.floor(i/4)*4+offset)%168)});
+treesZ.forEach(function(tree){
+tree.position.z+=0;
+let base=tree.userData.base;
+if(base==null){base=-tree.position.z;tree.userData.base=base}
+tree.position.z=6-((base+zroad*0.11)%250);
+});
+enemyPoolZ.forEach(function(mesh,i){
+let e=zenemies[i];
+if(!e){mesh.visible=false;return}
+mesh.visible=true;
+mesh.position.set((e.x-180)/85*3.1,0,5-((e.y+70)/790)*78);
+mesh.userData.paint.color.set(e.color);
+});
+renZ.render(sceneZ,camZ);
+};
+addEventListener("resize",function(){
+camZ.aspect=innerWidth/innerHeight;camZ.updateProjectionMatrix();
+renZ.setSize(innerWidth,innerHeight);
+});
+zdraw();
+</script> 
